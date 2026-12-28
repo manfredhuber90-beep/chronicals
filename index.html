@@ -58,21 +58,25 @@ button.primary {
     cursor: pointer;
 }
 button.secondary {
-    background: #eaf4f2;
-    color: #205e60;
-    border: 0;
+    background: #d9f2df;
+    color: #176b35;
+    border: 1px solid #8bc99a;
     padding: 12px 16px;
-    border-radius: 10px;
+    border-radius: 8px;
     cursor: pointer;
+    font-weight: bold;
 }
+
 button.delete {
-    background: #fbeeee;
-    color: #984848;
-    border: 0;
+    background-color: #f8d7da !important;
+    color: #a51d2d !important;
+    border: 1px solid #e5a1a8 !important;
     padding: 8px 12px;
     border-radius: 8px;
     cursor: pointer;
+    font-weight: bold;
 }
+
 label { display:block; font-weight:bold; margin:15px 0 6px; }
 input, select, textarea {
     width: 100%;
@@ -167,6 +171,18 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
         font-size: 18px;
     }
 }
+/* CED-Disk: farbige Aktionsschaltflächen */
+button.success {
+    background-color: #249447;
+    color: white;
+    border: none;
+}
+
+button.danger {
+    background-color: #d93030;
+    color: white;
+    border: none;
+}
 </style>
 </head>
 <body>
@@ -182,21 +198,85 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
         <h2>Willkommen bei Crohnicals</h2>
         <p>Deine persönliche Dokumentation und dein Gesundheitsverlauf.</p>
     </div>
+<div style="margin-bottom:15px;">
+    <button class="primary" onclick="exportBackup()">
+        💾 Sicherung herunterladen
+    </button>
 
-    <div class="card">
-        <h2>Meine Bereiche</h2>
-        <div class="grid">
-            <button class="tile" onclick="showPage('diary')"><span>📝</span>Tagesprotokoll</button>
-            <button class="tile" onclick="showPage('symptoms')"><span>🩺</span>Beschwerden</button>
-            <button class="tile" onclick="showPage('stool')"><span>🚽</span>Stuhlprotokoll</button>
-            <button class="tile" onclick="showPage('medication')"><span>💊</span>Medikamente</button>
-            <button class="tile" onclick="showPage('nutrition')"><span>🥣</span>Ernährung</button>
-            <button class="tile" onclick="showPage('labs')"><span>🧪</span>Laborwerte</button>
-            <button class="tile" onclick="showPage('history')"><span>📖</span>Krankengeschichte</button>
-            <button class="tile" onclick="showPage('analysis')"><span>📈</span>Verlauf & Auswertung</button>
-            <button class="tile" onclick="showPage('clinic')"><span>🏥</span>Spitalsambulanz</button>
+    <button class="secondary" onclick="importBackup()">
+        📂 Sicherung wiederherstellen
+    </button>
+
+    <input type="file" id="backupFile" accept=".json,application/json"
+           style="display:none" onchange="restoreBackup(event)">
+</div>
+<div class="card">
+  <h2>Meine Bereiche</h2>
+
+<div class="grid">
+
+    <button class="tile" onclick="showPage('symptoms')">
+        <span>🩺</span>Beschwerden
+    </button>
+
+    <button class="tile" onclick="showPage('stool')">
+        <span>🚽</span>Stuhlprotokoll
+    </button>
+
+    <button class="tile" onclick="showPage('sideEffects')">
+        <span>📝</span>Nebenwirkungen und zusätzliche Beschwerden
+    </button>
+
+    <button class="tile" onclick="showPage('nutrition')">
+        <span>🥣</span>Ernährung
+    </button>
+
+    <button class="tile" onclick="showPage('diary')">
+        <span>📝</span>Tagesprotokoll
+    </button>
+
+    <button class="tile" onclick="showPage('analysis')">
+        <span>📈</span>Verlauf & Auswertung
+    </button>
+
+    <button class="tile" onclick="showPage('cedDisk')">
+        <span>🎯</span>CED-Disk
+    </button>
+
+    <div style="grid-column: 1 / -1;">
+
+        <button type="button"
+            class="primary"
+            style="width: 100%;"
+            onclick="toggleHealthData()">
+            📁 Gesundheitsdaten anzeigen / ausblenden
+        </button>
+
+        <div id="healthDataTiles" class="hidden">
+
+            <div class="grid">
+
+                <button class="tile" onclick="showPage('labs')">
+                    <span>🧪</span>Laborwerte
+                </button>
+
+                <button class="tile" onclick="showPage('clinic')">
+                    <span>🏥</span>Spitalsambulanz
+                </button>
+
+                <button class="tile" onclick="showPage('history')">
+                    <span>📖</span>Krankengeschichte
+                </button>
+
+                <button class="tile" onclick="showPage('medication')">
+                    <span>💊</span>Medikamente
+                </button>
+
+            </div>
         </div>
     </div>
+</div>
+</div>
 </section>
 
 <section id="symptoms" class="hidden">
@@ -330,22 +410,15 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
         </form>
     </div>
 
-    <div class="card">
-        <h2>Meine bisherigen Einträge</h2>
-        <div style="margin-bottom:15px;">
-    <button class="primary" onclick="exportBackup()">
-        💾 Sicherung herunterladen
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleEntries()">
+        Meine bisherigen Einträge anzeigen / ausblenden
     </button>
 
-    <button class="secondary" onclick="importBackup()">
-        📂 Sicherung wiederherstellen
-    </button>
-
-    <input type="file" id="backupFile" accept=".json,application/json"
-           style="display:none" onchange="restoreBackup(event)">
+    <div id="entries" class="hidden"></div>
 </div>
-        <div id="entries"></div>
-    </div>
 </section>
 <section id="stool" class="hidden">
 <button class="secondary" onclick="showPage('home')">
@@ -423,9 +496,6 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
         <label for="stoolEndTime">Ende des Stuhlgangs (optional)</label>
 <input type="time" id="stoolEndTime">
 
-        <label for="stoolCount">Anzahl der Stuhlentleerungen</label>
-        <input type="number" id="stoolCount" value="1" min="1">
-
         <h3>Konsistenz – erster Abschnitt</h3>
        <select id="stoolFirst">
     <option value="">Bitte auswählen</option>
@@ -455,26 +525,30 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
     </optgroup>
     
 </select>
-<label for="stoolFirstFeatures">
-    Zusätzliche Merkmale – erster Abschnitt
-</label>
+<div class="card" style="border: 1px solid #8eaa91; padding: 12px; margin-top: 12px;">
+    <details>
+        <summary><strong>Zusätzliche Merkmale – erster Abschnitt</strong></summary>
 
-<select id="stoolFirstFeatures" multiple size="4" onchange="handleFeatureSelection(this)">
-    <option value="">Keine</option>
-    <option value="Schwer auszuscheiden">
-        Schwer auszuscheiden
-    </option>
-    <option value="Schmerzhaft auszuscheiden">
-        Schmerzhaft auszuscheiden
-    </option>
-    <option value="Klebrig / pastös">
-        Klebrig / pastös
-    </option>
-</select>
+        <div style="margin-top: 12px;">
+            <label><input type="checkbox" class="stool-first-feature" value="Schwer auszuscheiden"> Schwer auszuscheiden</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Schmerzhaft auszuscheiden"> Schmerzhaft auszuscheiden</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Klebrig / pastös"> Klebrig / pastös</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Dranghaft auszuscheiden"> Dranghaft auszuscheiden</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Fissurprobleme / Fissurschmerzen"> Fissurprobleme / Fissurschmerzen</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Schmerzen beim Reinigen"> Schmerzen beim Reinigen</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Wasserreinigung erforderlich"> Wasserreinigung erforderlich</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Schleimbeimengung"> Schleimbeimengung</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Blutbeimengung"> Blutbeimengung</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Brennen am After"> Brennen am After</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Juckreiz am After"> Juckreiz am After</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Gefühl unvollständiger Entleerung"> Gefühl unvollständiger Entleerung</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Starkes Pressen erforderlich"> Starkes Pressen erforderlich</label>
+            <label><input type="checkbox" class="stool-first-feature" value="Schmerzen während der Stuhlentleerung"> Schmerzen während der Stuhlentleerung</label>
+        </div>
 
-<small>Mehrere Merkmale können gleichzeitig ausgewählt werden.</small>
-
-<small>Mehrere Merkmale können gleichzeitig ausgewählt werden.</small>
+        <small>Mehrere Merkmale können gleichzeitig ausgewählt werden.</small>
+    </details>
+</div>
 
 <h3>Konsistenz – weiterer Abschnitt (optional)</h3>
 
@@ -505,43 +579,66 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
         <option value="7.3 – Extrem wässrig">7.3 – Extrem wässrig</option>
     </optgroup>
 </select>
-<label for="stoolSecondFeatures">
-    Zusätzliche Merkmale – zweiter Abschnitt
-</label>
+<div class="card" style="border: 1px solid #8eaa91; padding: 12px; margin-top: 12px;">
+    <details>
+        <summary><strong>Zusätzliche Merkmale – zweiter Abschnitt</strong></summary>
 
-<select id="stoolSecondFeatures" multiple size="4" onchange="handleFeatureSelection(this)">
-    <option value="">Keine</option>
-    <option value="Schwer auszuscheiden">
-        Schwer auszuscheiden
-    </option>
-    <option value="Schmerzhaft auszuscheiden">
-        Schmerzhaft auszuscheiden
-    </option>
-    <option value="Klebrig / pastös">
-        Klebrig / pastös
-    </option>
-</select>
+        <div style="margin-top: 12px;">
+            <label><input type="checkbox" class="stool-second-feature" value="Schwer auszuscheiden"> Schwer auszuscheiden</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Schmerzhaft auszuscheiden"> Schmerzhaft auszuscheiden</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Klebrig / pastös"> Klebrig / pastös</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Dranghaft auszuscheiden"> Dranghaft auszuscheiden</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Fissurprobleme / Fissurschmerzen"> Fissurprobleme / Fissurschmerzen</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Schmerzen beim Reinigen"> Schmerzen beim Reinigen</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Wasserreinigung erforderlich"> Wasserreinigung erforderlich</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Schleimbeimengung"> Schleimbeimengung</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Blutbeimengung"> Blutbeimengung</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Brennen am After"> Brennen am After</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Juckreiz am After"> Juckreiz am After</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Gefühl unvollständiger Entleerung"> Gefühl unvollständiger Entleerung</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Starkes Pressen erforderlich"> Starkes Pressen erforderlich</label>
+            <label><input type="checkbox" class="stool-second-feature" value="Schmerzen während der Stuhlentleerung"> Schmerzen während der Stuhlentleerung</label>
+        </div>
 
-<small>Mehrere Merkmale können gleichzeitig ausgewählt werden.</small>
+        <small>Mehrere Merkmale können gleichzeitig ausgewählt werden.</small>
+    </details>
+</div>
 
-<small>Mehrere Merkmale können gleichzeitig ausgewählt werden.</small>
+        <label for="stoolCount">Anzahl der Stuhlentleerungen</label>
+        <input type="number" id="stoolCount" value="1" min="1">
 
 <label for="stoolFurther">Freitext – weitere Beschreibung (optional)</label>
 <textarea id="stoolFurther"
     placeholder="Zum Beispiel: anschließend noch etwas flüssiger"></textarea>
 
-<h3>Stuhlkontrolle (optional)</h3>
+<div class="card" style="border: 1px solid #8eaa91; padding: 12px; margin-top: 16px;">
 
-<label for="stoolControl">Gab es eine ungewollte Entleerung?</label>
-<select id="stoolControl">
-    <option value="">Keine Angabe / kein Vorfall</option>
-    <option value="Noch gut geschafft">
-        Ungewollter Stuhldrang – noch gut geschafft
-    </option>
-    <option value="Nicht mehr geschafft">
-        Ungewollte Stuhlentleerung – nicht mehr geschafft
-    </option>
-</select>
+    <h3>Stuhlkontrolle – Dringlichkeit und Kontrollverlust (optional)</h3>
+
+    <p>Wie gut konntest du den Stuhlgang kontrollieren?</p>
+
+    <label for="stoolControl">Bitte auswählen</label>
+
+    <select id="stoolControl">
+        <option value="">Keine Angabe / kein Vorfall</option>
+        <option value="Keine Probleme – normale Kontrolle">
+            Keine Probleme – normale Kontrolle
+        </option>
+        <option value="Starker, plötzlicher Stuhldrang">
+            Starker, plötzlicher Stuhldrang – es musste sehr schnell gehen
+        </option>
+        <option value="Knapp rechtzeitig geschafft">
+            Knapp rechtzeitig geschafft – Toilette gerade noch erreicht
+        </option>
+        <option value="Nicht rechtzeitig geschafft">
+            Nicht rechtzeitig geschafft – ungewollter Stuhlabgang
+        </option>
+        <option value="Vollständiger Kontrollverlust">
+            Vollständiger Kontrollverlust
+        </option>
+    </select>
+
+</div>
 
         <label for="stoolAmount">Menge</label>
         <select id="stoolAmount">
@@ -560,10 +657,17 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
         </button>
     </div>
 
-    <div class="card">
-        <h2>Meine bisherigen Stuhleinträge</h2>
-        <div id="stoolEntries"></div>
-        <div class="card">
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleStoolEntries()">
+        Meine bisherigen Stuhleinträge anzeigen / ausblenden
+    </button>
+
+    <div id="stoolEntries" class="hidden"></div>
+</div>
+
+<div class="card">
     <h3>Extremes Durchfallereignis</h3>
 
     <label for="extremeDate">Beginn – Datum</label>
@@ -587,17 +691,456 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
     </button>
 </div>
 
-<h3>Gespeicherte Extremereignisse</h3>
-<div id="extremeEntries"></div>
-    </div>
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleExtremeEntries()">
+        Gespeicherte Extremereignisse anzeigen / ausblenden
+    </button>
+
+    <div id="extremeEntries" class="hidden"></div>
+</div>
 </section>
 
 <section id="otherPage" class="hidden">
     <button class="secondary back" onclick="showPage('home')">← Zur Startseite</button>
     <div class="card">
-        <h2 id="otherTitle"></h2>
-        <p>Dieser Bereich wird in einem der nächsten Schritte gemeinsam eingerichtet.</p>
+    <h2 id="otherTitle"></h2>
+
+    <div id="diaryFormContainer" class="hidden">
+        <h3>Mein Tagesprotokoll</h3>
+
+        <label for="diaryDate">Datum</label>
+        <input type="date" id="diaryDate">
+
+        <label for="diaryWellbeing">Allgemeines Befinden</label>
+        <select id="diaryWellbeing">
+            <option value="">Bitte auswählen</option>
+            <option>Sehr gut</option>
+            <option>Gut</option>
+            <option>Durchschnittlich</option>
+            <option>Schlecht</option>
+            <option>Sehr schlecht</option>
+        </select>
+
+        <h3> Energie und Müdigkeit im Tagesverlauf</h3>
+
+<div class="card">
+    <h4>Messung 1</h4>
+    <label for="diaryTime1">Uhrzeit</label>
+    <input type="time" id="diaryTime1">
+
+    <label for="diaryEnergy1">Energielevel (0–10)</label>
+    <input type="number" id="diaryEnergy1" min="0" max="10">
+
+    <label for="diaryFatigue1">Müdigkeit (0–10)</label>
+    <input type="number" id="diaryFatigue1" min="0" max="10">
+</div>
+
+<div class="card">
+    <h4>Messung 2 (optional)</h4>
+    <label for="diaryTime2">Uhrzeit</label>
+    <input type="time" id="diaryTime2">
+
+    <label for="diaryEnergy2">Energielevel (0–10)</label>
+    <input type="number" id="diaryEnergy2" min="0" max="10">
+
+    <label for="diaryFatigue2">Müdigkeit (0–10)</label>
+    <input type="number" id="diaryFatigue2" min="0" max="10">
+</div>
+
+<div class="card">
+    <h4>Messung 3 (optional)</h4>
+    <label for="diaryTime3">Uhrzeit</label>
+    <input type="time" id="diaryTime3">
+
+    <label for="diaryEnergy3">Energielevel (0–10)</label>
+    <input type="number" id="diaryEnergy3" min="0" max="10">
+
+    <label for="diaryFatigue3">Müdigkeit (0–10)</label>
+    <input type="number" id="diaryFatigue3" min="0" max="10">
+</div>
+
+        <label for="diarySleep">Schlafqualität</label>
+        <select id="diarySleep">
+            <option value="">Bitte auswählen</option>
+            <option>Sehr gut</option>
+            <option>Gut</option>
+            <option>Mittelmäßig</option>
+            <option>Schlecht</option>
+            <option>Sehr schlecht</option>
+        </select>
+
+        <label for="diaryNotes">Besondere Ereignisse und Notizen</label>
+        <textarea id="diaryNotes" rows="5"
+            placeholder="Wie war dein Tag? Was ist dir aufgefallen?"></textarea>
+
+        <button type="button" onclick="saveDiaryEntry()">
+            Tagesprotokoll speichern
+        </button>
+<div class="card">
+<button type="button"
+    class="primary"
+    onclick="toggleDiaryEntries()">
+    Gespeicherte Tagesprotokolle anzeigen / ausblenden
+</button>
+
+    <div id="diaryEntries" class="hidden"></div>
+</div>
     </div>
+    <div id="medicationFormContainer" class="hidden">
+
+        <h3>Meine Medikamente</h3>
+
+        <label for="medName">Medikamentenname</label>
+        <input type="text" id="medName" placeholder="Name des Medikaments">
+
+        <label for="medActive">Wirkstoff</label>
+        <input type="text" id="medActive" placeholder="Wirkstoff">
+
+        <label for="medDose">Dosierung</label>
+        <input type="text" id="medDose" placeholder="z. B. 20 mg">
+
+        <label for="medFrequency">Einnahmehäufigkeit</label>
+<select id="medFrequency" onchange="toggleMedicationFrequencyOther()">
+    <option value="">Bitte auswählen</option>
+    <option>Einmal täglich</option>
+    <option>Zweimal täglich</option>
+    <option>Wöchentlich</option>
+    <option>Monatlich</option>
+    <option>Bei Bedarf</option>
+    <option>Andere</option>
+</select>
+
+<div id="medFrequencyOtherContainer" class="hidden">
+    <label for="medFrequencyOther">Andere Einnahmehäufigkeit</label>
+    <input type="text" id="medFrequencyOther"
+           placeholder="z. B. alle 3 Wochen">
+</div>
+
+        <label for="medTime">Einnahmezeit</label>
+        <input type="text" id="medTime" placeholder="z. B. morgens nach dem Essen">
+
+        <label for="medStart">Beginn der Einnahme</label>
+        <input type="date" id="medStart">
+
+        <label for="medEnd">Ende der Einnahme (optional)</label>
+        <input type="date" id="medEnd">
+
+        <label for="medReason">Grund der Einnahme</label>
+        <textarea id="medReason" rows="2"></textarea>
+
+        <label for="medNotes">Nebenwirkungen und Notizen</label>
+        <textarea id="medNotes" rows="4"></textarea>
+
+        <button type="button" class="primary" onclick="saveMedicationEntry()">
+    Medikament speichern
+</button>
+
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleMedicationEntries()">
+        Gespeicherte Medikamente anzeigen / ausblenden
+    </button>
+
+    <div id="medicationEntries" class="hidden"></div>
+</div>
+
+    </div>
+    <div id="sideEffectsFormContainer" class="hidden">
+
+    <h3>Nebenwirkungen und zusätzliche Beschwerden</h3>
+
+    <label for="sideEffectDate">Datum</label>
+    <input type="date" id="sideEffectDate">
+
+    <label for="sideEffectType">Art der Beschwerde</label>
+    <input type="text" id="sideEffectType"
+           placeholder="Welche Beschwerde ist aufgetreten?">
+
+    <label for="sideEffectSeverity">Stärke (0–10)</label>
+    <input type="number" id="sideEffectSeverity" min="0" max="10">
+
+    <label for="sideEffectDuration">Dauer</label>
+    <input type="text" id="sideEffectDuration"
+           placeholder="z. B. einige Stunden, mehrere Tage">
+
+    <label for="sideEffectCourse">Verlauf</label>
+    <select id="sideEffectCourse">
+        <option value="">Bitte auswählen</option>
+        <option>Zunehmend</option>
+        <option>Gleichbleibend</option>
+        <option>Abnehmend</option>
+        <option>Verschwunden</option>
+        <option>Wiederkehrend</option>
+    </select>
+
+    <label for="sideEffectCause">Möglicher Auslöser</label>
+    <input type="text" id="sideEffectCause"
+           placeholder="Falls bekannt">
+
+    <label for="sideEffectMedication">Medikamentenbezug</label>
+    <select id="sideEffectMedication">
+        <option value="">Keine Zuordnung / unbekannt</option>
+        <option>Möglicherweise medikamentenbedingt</option>
+        <option>Vermutlich medikamentenbedingt</option>
+        <option>Kein vermuteter Zusammenhang</option>
+    </select>
+
+    <label for="sideEffectNotes">Notizen</label>
+    <textarea id="sideEffectNotes" rows="4"></textarea>
+
+    <button type="button" class="primary"
+            onclick="saveSideEffectEntry()">
+        Beschwerde speichern
+    </button>
+
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleSideEffectsEntries()">
+        Gespeicherte Einträge anzeigen / ausblenden
+    </button>
+
+    <div id="sideEffectsEntries" class="hidden"></div>
+</div>
+
+</div>
+
+<div id="nutritionFormContainer" class="hidden">
+
+    <h3>Mein Ernährungsprotokoll</h3>
+
+    <label for="nutritionDate">Datum</label>
+    <input type="date" id="nutritionDate">
+
+    <label for="nutritionTime">Uhrzeit</label>
+    <input type="time" id="nutritionTime">
+
+    <label for="nutritionMeal">Mahlzeit</label>
+    <select id="nutritionMeal">
+        <option value="">Bitte auswählen</option>
+        <option>Frühstück</option>
+        <option>Mittagessen</option>
+        <option>Abendessen</option>
+        <option>Zwischenmahlzeit</option>
+        <option>Getränk</option>
+    </select>
+
+    <label for="nutritionDescription">Was hast du gegessen oder getrunken?</label>
+    <textarea id="nutritionDescription" rows="3"
+        placeholder="z. B. Nudeln mit Tomatensauce und Parmesan"></textarea>
+
+    <h3>Einzelne Lebensmittel (optional)</h3>
+
+    <label for="nutritionFoods">Lebensmittel einzeln eintragen</label>
+    <textarea id="nutritionFoods" rows="3"
+        placeholder="z. B. Nudeln, Tomaten, Parmesan"></textarea>
+
+    <label for="nutritionAmount">Menge (optional)</label>
+
+<h3>Getränke</h3>
+
+<label for="nutritionDrink">Getränkeart (optional)</label>
+<select id="nutritionDrink">
+    <option value="">Kein Getränk / nicht angegeben</option>
+    <option>Wasser (still)</option>
+    <option>Mineralwasser (prickelnd)</option>
+    <option>Tee</option>
+    <option>Kaffee</option>
+    <option>Saft</option>
+    <option>Verdünnter Saft</option>
+    <option>Limonade</option>
+    <option>Milch</option>
+    <option>Pflanzendrink</option>
+    <option>Elektrolytgetränk</option>
+    <option>Sonstiges</option>
+</select>
+
+<label for="nutritionDrinkAmount">Trinkmenge</label>
+<select id="nutritionDrinkAmount" onchange="toggleNutritionDrinkCustom()">
+    <option value="">Bitte auswählen</option>
+    <option value="100">100 ml</option>
+    <option value="200">200 ml</option>
+    <option value="250">250 ml</option>
+    <option value="300">300 ml</option>
+    <option value="500">500 ml</option>
+<option value="1000">1000 ml</option>
+    <option value="custom">Eigene Menge</option>
+</select>
+
+<div id="nutritionDrinkCustomContainer" class="hidden">
+    <label for="nutritionDrinkCustom">Eigene Trinkmenge in ml</label>
+    <input type="number" id="nutritionDrinkCustom"
+           min="1" step="1" placeholder="z. B. 350">
+</div>
+
+    <input type="text" id="nutritionAmount"
+        placeholder="z. B. normale Portion">
+
+    <label for="nutritionPreparation">Zubereitung (optional)</label>
+    <input type="text" id="nutritionPreparation"
+        placeholder="z. B. gekocht, gebraten, roh">
+
+    <h3>Verträglichkeit</h3>
+
+    <label for="nutritionTolerance">Wie hast du die Mahlzeit vertragen?</label>
+    <select id="nutritionTolerance">
+        <option value="">Noch nicht beurteilt</option>
+        <option>Gut</option>
+        <option>Teilweise</option>
+        <option>Schlecht</option>
+        <option>Noch unklar</option>
+    </select>
+
+    <label for="nutritionNotes">Besonderheiten und Notizen</label>
+    <textarea id="nutritionNotes" rows="3"
+        placeholder="Weitere Beobachtungen ..."></textarea>
+
+    <button type="button" class="primary"
+        onclick="saveNutritionEntry()">
+        Mahlzeit speichern
+    </button>
+<h3>Meine tägliche Trinkmenge</h3>
+
+<div class="card">
+    <p>Heute bisher getrunken:</p>
+    <h2 id="nutritionTodayDrinkTotal">0 ml</h2>
+</div>
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleNutritionEntries()">
+        Gespeicherte Mahlzeiten anzeigen / ausblenden
+    </button>
+
+    <div id="nutritionEntries" class="hidden"></div>
+</div>
+
+</div>
+<div id="cedDiskContainer" class="hidden">
+
+    <h3>Meine persönliche CED-Disk</h3>
+
+    <p>
+        Bewerte jeden Bereich von 0 bis 10.
+        0 = trifft überhaupt nicht zu,
+        10 = trifft voll und ganz zu.
+    </p>
+
+    <label for="cedDiskDate">Datum</label>
+    <input type="date" id="cedDiskDate">
+
+    <h3>Meine zehn Bewertungen</h3>
+
+    <div class="card">
+        <label>Gelenkschmerzen: <span id="cedValue0">0</span></label>
+        <input type="range" id="ced0" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Bauchschmerzen: <span id="cedValue1">0</span></label>
+        <input type="range" id="ced1" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Kontrolle des Stuhlgangs: <span id="cedValue2">0</span></label>
+        <input type="range" id="ced2" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Zwischenmenschliche Interaktionen: <span id="cedValue3">0</span></label>
+        <input type="range" id="ced3" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Ausbildung und Arbeit: <span id="cedValue4">0</span></label>
+        <input type="range" id="ced4" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Schlaf: <span id="cedValue5">0</span></label>
+        <input type="range" id="ced5" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Energie: <span id="cedValue6">0</span></label>
+        <input type="range" id="ced6" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Emotionen: <span id="cedValue7">0</span></label>
+        <input type="range" id="ced7" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Körperbild: <span id="cedValue8">0</span></label>
+        <input type="range" id="ced8" min="0" max="10" value="0" oninput="updateCedDisk()">
+
+        <label>Sexualität: <span id="cedValue9">0</span></label>
+        <input type="range" id="ced9" min="0" max="10" value="0" oninput="updateCedDisk()">
+    </div>
+
+    <h3>Meine grafische CED-Disk</h3>
+
+    <div id="cedDiskChart"></div>
+<button type="button" class="primary"
+        onclick="saveCedDiskEntry()">
+    CED-Disk speichern
+</button>
+
+<button type="button" class="secondary hidden"
+        id="cancelCedDiskEdit"
+        onclick="cancelCedDiskEdit()">
+    Bearbeitung abbrechen
+</button>
+
+<div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleCedDiskEntries()">
+        Meine gespeicherten CED-Disks anzeigen / ausblenden
+    </button>
+
+    <div id="cedDiskEntries" class="hidden"></div>
+</div>
+</div>
+
+<div id="labsContainer" class="hidden">
+
+    <h3>Meine Laborwerte</h3>
+
+    <div class="card">
+        <h4>Neuen Laborbefund sammeln</h4>
+
+        <label for="labBatchDate">Datum der Blutabnahme</label>
+        <input type="date" id="labBatchDate">
+
+        <label for="labBatchSource">Herkunft des Befundes</label>
+<select id="labBatchSource">
+    <option value="ELGA">ELGA</option>
+    <option value="KH Scheibbs">KH Scheibbs</option>
+    <option value="Dr. Bräunlich">Dr. Bräunlich</option>
+    <option value="Manuell">Manuell</option>
+    <option value="Sonstiges">Sonstiges</option>
+</select>
+
+        <h4>Laborwerte dieses Befundes</h4>
+
+        <div id="labBatchRows"></div>
+
+        <button type="button" class="secondary"
+            onclick="addLabBatchRow()">
+            + Weiteren Laborwert hinzufügen
+        </button>
+
+        <button type="button" class="primary"
+            onclick="saveLabBatch()">
+            Gesamten Befund speichern
+        </button>
+        <button type="button" class="secondary hidden"
+    id="cancelLabEdit"
+    onclick="cancelLabBatchEdit()">
+    Bearbeitung abbrechen
+</button>
+    </div>
+
+ <div class="card">
+    <button type="button"
+        class="primary"
+        onclick="toggleLabEntries()">
+        Meine gespeicherten Laborbefunde anzeigen / ausblenden
+    </button>
+
+    <div id="labEntries" class="hidden"></div>
+</div>
+
+</div>
 </section>
 </main>
 
@@ -606,14 +1149,794 @@ footer { text-align:center; padding:20px; color:#718187; font-size:12px; }
 <script>
 const storageKey = "crohnicals_symptoms_v1";
 let entries = [];
-
+let editingSymptomId = null;
 try {
     entries = JSON.parse(localStorage.getItem(storageKey) || "[]");
     if (!Array.isArray(entries)) entries = [];
 } catch (error) {
     entries = [];
 }
+let cedDiskEntries = JSON.parse(
+    localStorage.getItem("crohnicalsCedDiskEntries") || "[]"
+);
 
+let editingCedDiskId = null;
+function updateCedDisk() {
+    const chart = document.getElementById("cedDiskChart");
+    if (!chart) return;
+
+    const labels = [
+        "Gelenkschmerzen",
+        "Bauchschmerzen",
+        "Kontrolle des Stuhlgangs",
+        "Zwischenmenschliche Interaktionen",
+        "Ausbildung und Arbeit",
+        "Schlaf",
+        "Energie",
+        "Emotionen",
+        "Körperbild",
+        "Sexualität"
+    ];
+
+    const colors = [
+        "#E58A54", "#D8C13F", "#8BCB70", "#45B66B",
+        "#21B5B5", "#398BC5", "#596EB8", "#8664B5",
+        "#C05A9D", "#D66B79"
+    ];
+
+    const values = labels.map((label, i) => {
+        const slider = document.getElementById("ced" + i);
+        const value = Number(slider.value);
+        document.getElementById("cedValue" + i).textContent = value;
+        return value;
+    });
+
+    const cx = 380;
+    const cy = 380;
+    const radius = 240;
+    const labelRadius = 315;
+    const step = 36;
+    const startAngle = -108;
+
+    function point(r, angle) {
+        const rad = angle * Math.PI / 180;
+        return {
+            x: cx + r * Math.cos(rad),
+            y: cy + r * Math.sin(rad)
+        };
+    }
+
+    let svg = `
+    <svg viewBox="0 0 760 760"
+         width="100%"
+         xmlns="http://www.w3.org/2000/svg">
+    `;
+// Farbverläufe: außen kräftig, innen blass
+svg += `<defs>`;
+
+for (let i = 0; i < 10; i++) {
+    svg += `
+        <radialGradient id="cedGradient${i}"
+            gradientUnits="userSpaceOnUse"
+            cx="${cx}" cy="${cy}" r="${radius}">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="${colors[i]}"/>
+        </radialGradient>
+    `;
+}
+
+svg += `</defs>`;
+    // Farbige Segmente
+    for (let i = 0; i < 10; i++) {
+        const a1 = startAngle + i * step - 18;
+        const a2 = a1 + step;
+        const p1 = point(radius, a1);
+        const p2 = point(radius, a2);
+
+        svg += `
+        <path d="M ${cx} ${cy}
+            L ${p1.x} ${p1.y}
+            A ${radius} ${radius} 0 0 1 ${p2.x} ${p2.y}
+            Z"
+    fill="url(#cedGradient${i})" opacity="1"/>
+        `;
+    }
+
+    // Zehn Bewertungsringe
+    for (let i = 1; i <= 10; i++) {
+        const r = radius * i / 10;
+        svg += `
+        <circle cx="${cx}" cy="${cy}" r="${r}"
+            fill="none" stroke="#555"
+            stroke-width="1" opacity="0.7"/>
+        `;
+    }
+
+    // Zehn Achsen und ihre Beschriftungen
+    for (let i = 0; i < 10; i++) {
+        const angle = startAngle + i * step;
+        const p = point(radius, angle);
+        const lp = point(labelRadius, angle);
+
+        svg += `
+        <line x1="${cx}" y1="${cy}"
+            x2="${p.x}" y2="${p.y}"
+            stroke="white" stroke-width="2"/>
+
+        <text x="${lp.x}" y="${lp.y}"
+            text-anchor="middle"
+            dominant-baseline="middle"
+            font-size="12"
+            fill="${colors[i]}"
+            font-weight="bold"
+            textLength="${labels[i].length > 24 ? 125 : labels[i].length > 16 ? 105 : 95}"
+            lengthAdjust="spacingAndGlyphs">
+            ${labels[i]}
+        </text>
+        `;
+    }
+
+    // Zahlen auf den Bewertungsringen
+    for (let i = 0; i < 10; i++) {
+        const angle = startAngle + i * step + 5;
+
+        for (let n = 1; n <= 10; n++) {
+            const p = point(radius * n / 10, angle);
+
+            svg += `
+            <text x="${p.x}" y="${p.y}"
+                font-size="8"
+                text-anchor="middle"
+                dominant-baseline="middle"
+                fill="#333">${n}</text>
+            `;
+        }
+    }
+
+    // Persönliches Wertebild
+    const polygonPoints = values.map((value, i) => {
+        const angle = startAngle + i * step;
+        const p = point(radius * value / 10, angle);
+        return `${p.x},${p.y}`;
+    }).join(" ");
+
+    svg += `
+        <polygon points="${polygonPoints}"
+            fill="#1769AA" fill-opacity="0.35"
+            stroke="#07569A" stroke-width="3"/>
+    `;
+
+    // Markierung der zehn persönlichen Werte
+    values.forEach((value, i) => {
+        const angle = startAngle + i * step;
+        const p = point(radius * value / 10, angle);
+
+        svg += `
+        <circle cx="${p.x}" cy="${p.y}" r="5"
+            fill="#07569A" stroke="white"
+            stroke-width="2"/>
+        `;
+    });
+
+    svg += `
+        <circle cx="${cx}" cy="${cy}" r="3" fill="#333"/>
+    </svg>
+    `;
+
+    chart.innerHTML = svg;
+}
+// Laborwerte
+const labStorageKey = "crohnicals_lab_v1";
+
+let labEntries = JSON.parse(
+    localStorage.getItem(labStorageKey) || "[]"
+);
+
+let labBatchRows = [];
+let editingLabId = null;
+function addLabBatchRow() {
+    const container = document.getElementById("labBatchRows");
+
+    const rowId = Date.now() + Math.random();
+
+    const row = document.createElement("div");
+    row.className = "card";
+    row.style.marginTop = "12px";
+const labUnits = {
+    "CRP": "mg/l",
+    "BSG": "mm/h",
+    "Calprotectin": "µg/g",
+    "Hämoglobin": "g/dl",
+    "Hämatokrit": "%",
+    "Erythrozyten": "T/l",
+    "Leukozyten": "G/l",
+    "Thrombozyten": "G/l",
+    "Ferritin": "µg/l",
+    "Eisen": "µmol/l",
+    "Transferrin": "g/l",
+    "Transferrinsättigung": "%",
+    "Albumin": "g/l",
+    "Gesamteiweiß": "g/l",
+    "Vitamin B12": "pg/ml",
+    "Folsäure": "ng/ml",
+    "Vitamin D": "ng/ml",
+    "GOT": "U/l",
+    "GPT": "U/l",
+    "GGT": "U/l",
+    "Alkalische Phosphatase": "U/l",
+    "Bilirubin": "mg/dl",
+    "Kreatinin": "mg/dl",
+    "eGFR": "ml/min/1,73 m²",
+    "Harnstoff": "mg/dl",
+    "Natrium": "mmol/l",
+    "Kalium": "mmol/l",
+    "Calcium": "mmol/l",
+    "Magnesium": "mmol/l"
+};
+    row.innerHTML = `
+        <label>Laborwert</label>
+        <select class="lab-row-name">
+    <option value="">Laborwert auswählen</option>
+    <optgroup label="Entzündung">
+        <option>CRP</option>
+        <option>BSG</option>
+        <option>Calprotectin</option>
+    </optgroup>
+    <optgroup label="Blutbild">
+        <option>Hämoglobin</option>
+        <option>Hämatokrit</option>
+        <option>Erythrozyten</option>
+        <option>Leukozyten</option>
+        <option>Thrombozyten</option>
+    </optgroup>
+    <optgroup label="Eisenstoffwechsel">
+        <option>Ferritin</option>
+        <option>Eisen</option>
+        <option>Transferrin</option>
+        <option>Transferrinsättigung</option>
+    </optgroup>
+    <optgroup label="Vitamine">
+        <option>Vitamin B12</option>
+        <option>Folsäure</option>
+        <option>Vitamin D</option>
+    </optgroup>
+    <optgroup label="Eiweißstoffwechsel">
+    <option>Albumin</option>
+    <option>Gesamteiweiß</option>
+</optgroup>
+    <optgroup label="Leber">
+        <option>GOT</option>
+        <option>GPT</option>
+        <option>GGT</option>
+        <option>Alkalische Phosphatase</option>
+        <option>Bilirubin</option>
+    </optgroup>
+    <optgroup label="Niere und Elektrolyte">
+        <option>Kreatinin</option>
+        <option>eGFR</option>
+        <option>Harnstoff</option>
+        <option>Natrium</option>
+        <option>Kalium</option>
+        <option>Calcium</option>
+        <option>Magnesium</option>
+    </optgroup>
+    <option value="Sonstiger Laborwert">Sonstiger Laborwert</option>
+</select>
+
+<input type="text"
+       class="lab-row-custom-name"
+       placeholder="Laborwert bei Sonstigem eintragen">
+
+        <label>Messwert</label>
+        <input type="number"
+               class="lab-row-value"
+               step="any"
+               placeholder="Messwert">
+
+        <label>Einheit</label>
+        <input type="text"
+               class="lab-row-unit"
+               placeholder="z. B. mg/l, g/dl">
+
+<label>Untere Referenzgrenze</label>
+<input type="number"
+       class="lab-row-reference-low"
+       step="any"
+       placeholder="z. B. 0">
+
+<label>Obere Referenzgrenze</label>
+<input type="number"
+       class="lab-row-reference-high"
+       step="any"
+       placeholder="z. B. 5">
+
+<p class="lab-row-status">Noch nicht bewertet</p>
+
+        <button type="button" class="danger">
+            Diesen Laborwert entfernen
+        </button>
+    `;
+
+    row.querySelector("button").addEventListener("click", function () {
+        row.remove();
+    });
+const nameField = row.querySelector(".lab-row-name");
+const customNameField = row.querySelector(".lab-row-custom-name");
+
+customNameField.addEventListener("input", function () {
+    if (nameField.value === "Sonstiger Laborwert") {
+        nameField.dataset.customName = customNameField.value.trim();
+    }
+});
+const unitField = row.querySelector(".lab-row-unit");
+
+nameField.addEventListener("change", function () {
+    const selectedName = nameField.value;
+
+    if (labUnits[selectedName]) {
+        unitField.value = labUnits[selectedName];
+    } else {
+        unitField.value = "";
+    }
+});
+const referenceLowField =
+    row.querySelector(".lab-row-reference-low");
+
+const referenceHighField =
+    row.querySelector(".lab-row-reference-high");
+
+const statusField =
+    row.querySelector(".lab-row-status");
+
+const valueField =
+    row.querySelector(".lab-row-value");
+
+function updateLabRowStatus() {
+    const value = valueField.value;
+    const low = referenceLowField.value;
+    const high = referenceHighField.value;
+
+    if (value === "" || low === "" || high === "") {
+        statusField.textContent = "Noch nicht bewertet";
+        statusField.style.color = "";
+        return;
+    }
+
+    const measuredValue = Number(value);
+    const lowerLimit = Number(low);
+    const upperLimit = Number(high);
+
+    if (measuredValue < lowerLimit) {
+        statusField.textContent = "Zu niedrig";
+        statusField.style.color = "#d93030";
+    } else if (measuredValue > upperLimit) {
+        statusField.textContent = "Zu hoch";
+        statusField.style.color = "#d93030";
+    } else {
+        statusField.textContent = "Im Normbereich";
+        statusField.style.color = "#249447";
+    }
+}
+
+valueField.addEventListener("input", updateLabRowStatus);
+referenceLowField.addEventListener("input", updateLabRowStatus);
+referenceHighField.addEventListener("input", updateLabRowStatus);
+    container.appendChild(row);
+}
+function cancelLabBatchEdit() {
+    editingLabId = null;
+
+    document.getElementById("labBatchDate").value = "";
+    document.getElementById("labBatchSource").value = "ELGA";
+    document.getElementById("labBatchRows").innerHTML = "";
+
+    addLabBatchRow();
+
+    document.getElementById("cancelLabEdit").classList.add("hidden");
+
+    alert("Bearbeitung abgebrochen.");
+}
+function editLabBatch(id) {
+    const entry = labEntries.find(item => item.id === id);
+
+    if (!entry) return;
+
+    editingLabId = id;
+
+    document.getElementById("labBatchDate").value = entry.date;
+    document.getElementById("labBatchSource").value = entry.source;
+
+    const container = document.getElementById("labBatchRows");
+    container.innerHTML = "";
+
+    entry.values.forEach(value => {
+        addLabBatchRow();
+
+        const rows = container.querySelectorAll(".card");
+        const row = rows[rows.length - 1];
+
+        const nameField = row.querySelector(".lab-row-name");
+        const customNameField = row.querySelector(".lab-row-custom-name");
+
+        const isPredefined = Array.from(nameField.options)
+            .some(option => option.value === value.name);
+
+        if (isPredefined) {
+            nameField.value = value.name;
+        } else {
+            nameField.value = "Sonstiger Laborwert";
+            customNameField.value = value.name;
+        }
+
+        row.querySelector(".lab-row-value").value = value.value;
+        row.querySelector(".lab-row-unit").value = value.unit || "";
+        row.querySelector(".lab-row-reference-low").value =
+            value.referenceLow ?? "";
+        row.querySelector(".lab-row-reference-high").value =
+            value.referenceHigh ?? "";
+
+        row.querySelector(".lab-row-value")
+            .dispatchEvent(new Event("input"));
+
+        row.querySelector(".lab-row-reference-low")
+            .dispatchEvent(new Event("input"));
+    });
+
+    document.querySelector("#labsContainer .card").scrollIntoView({
+        behavior: "smooth"
+    });
+ document.getElementById("cancelLabEdit").classList.remove("hidden");
+}
+function saveLabBatch() {
+    const date = document.getElementById("labBatchDate").value;
+    const source = document.getElementById("labBatchSource").value;
+
+    const rows = document.querySelectorAll("#labBatchRows > .card");
+
+    if (!date) {
+        alert("Bitte zuerst das Datum auswählen.");
+        return;
+    }
+
+    const values = [];
+
+    for (const row of rows) {
+  const nameField = row.querySelector(".lab-row-name");
+
+const name = nameField.value === "Sonstiger Laborwert"
+    ? row.querySelector(".lab-row-custom-name").value.trim()
+    : nameField.value.trim();
+        const value = row.querySelector(".lab-row-value").value;
+        const unit = row.querySelector(".lab-row-unit").value.trim();
+ const referenceLow = row.querySelector(".lab-row-reference-low").value;
+const referenceHigh = row.querySelector(".lab-row-reference-high").value;
+
+        if (!name || value === "") {
+            alert("Bitte bei jedem Laborwert Name und Messwert eintragen.");
+            return;
+        }
+
+        values.push({
+            name: name,
+            value: Number(value),
+            unit: unit,
+referenceLow: referenceLow === "" ? null : Number(referenceLow),
+referenceHigh: referenceHigh === "" ? null : Number(referenceHigh)
+        });
+    }
+
+    if (values.length === 0) {
+        alert("Bitte mindestens einen Laborwert hinzufügen.");
+        return;
+    }
+
+if (editingLabId !== null) {
+    const index = labEntries.findIndex(
+        entry => entry.id === editingLabId
+    );
+
+    if (index !== -1) {
+        labEntries[index] = {
+            id: editingLabId,
+            date: date,
+            source: source,
+            values: values
+        };
+    }
+
+    editingLabId = null;
+
+} else {
+    labEntries.push({
+        id: Date.now(),
+        date: date,
+        source: source,
+        values: values
+    });
+}
+
+    localStorage.setItem(
+        labStorageKey,
+        JSON.stringify(labEntries)
+    );
+    document.getElementById("cancelLabEdit").classList.add("hidden");
+editingLabId = null;
+
+    alert("Der Laborbefund wurde gespeichert.");
+
+    document.getElementById("labBatchRows").innerHTML = "";
+    addLabBatchRow();
+
+    renderLabEntries();
+}
+function toggleLabEntries() {
+    const container = document.getElementById("labEntries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderLabEntries();
+    }
+}
+function renderLabEntries() {
+    const container = document.getElementById("labEntries");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (labEntries.length === 0) {
+        container.innerHTML = "<p>Noch keine Laborbefunde gespeichert.</p>";
+        return;
+    }
+
+    const sortedEntries = [...labEntries].sort(
+        (a, b) => b.date.localeCompare(a.date)
+    );
+
+    sortedEntries.forEach(entry => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        let html = `
+            <h4>${entry.date} – ${entry.source || "Keine Angabe"}</h4>
+            <table>
+                <tr>
+                    <th>Laborwert</th>
+                    <th>Messwert</th>
+                    <th>Einheit</th>
+<th>Referenzbereich</th>
+<th>Bewertung</th>
+                </tr>
+        `;
+
+entry.values.forEach(value => {
+    let status = "Nicht bewertet";
+    let statusColor = "#777777";
+
+    if (value.referenceLow !== null &&
+        value.referenceHigh !== null) {
+
+        if (value.value < value.referenceLow) {
+            status = "Zu niedrig";
+            statusColor = "#d93030";
+        } else if (value.value > value.referenceHigh) {
+            status = "Zu hoch";
+            statusColor = "#d93030";
+        } else {
+            status = "Im Normbereich";
+            statusColor = "#249447";
+        }
+    }
+
+    const referenceText =
+        value.referenceLow !== null &&
+        value.referenceHigh !== null
+        ? value.referenceLow + " – " + value.referenceHigh
+        : "Nicht angegeben";
+
+    html += `
+        <tr>
+            <td>${value.name}</td>
+            <td>${value.value}</td>
+            <td>${value.unit}</td>
+            <td>${referenceText}</td>
+            <td style="color:${statusColor}; font-weight:bold;">
+                ${status}
+            </td>
+        </tr>
+    `;
+});
+
+        html += `
+            </table>
+<button type="button" class="primary"
+    onclick="editLabBatch(${entry.id})">
+    Befund bearbeiten
+</button>
+
+<button type="button" class="danger"
+    onclick="deleteLabBatch(${entry.id})">
+    Gesamten Befund löschen
+</button>
+        `;
+
+        card.innerHTML = html;
+        container.appendChild(card);
+    });
+}
+
+function deleteLabBatch(id) {
+    if (!confirm("Diesen gesamten Laborbefund wirklich löschen?")) {
+        return;
+    }
+
+    labEntries = labEntries.filter(entry => entry.id !== id);
+
+    localStorage.setItem(
+        labStorageKey,
+        JSON.stringify(labEntries)
+    );
+
+    renderLabEntries();
+}
+function saveCedDiskEntry() {
+    const date = document.getElementById("cedDiskDate").value;
+
+    if (!date) {
+        alert("Bitte zuerst ein Datum auswählen.");
+        return;
+    }
+
+    const values = [];
+
+    for (let i = 0; i < 10; i++) {
+        values.push(Number(document.getElementById("ced" + i).value));
+    }
+
+    if (editingCedDiskId !== null) {
+        const index = cedDiskEntries.findIndex(
+            entry => entry.id === editingCedDiskId
+        );
+
+        if (index !== -1) {
+            cedDiskEntries[index] = {
+                id: editingCedDiskId,
+                date: date,
+                values: values
+            };
+        }
+    } else {
+        cedDiskEntries.push({
+            id: Date.now(),
+            date: date,
+            values: values
+        });
+    }
+
+    localStorage.setItem(
+        "crohnicalsCedDiskEntries",
+        JSON.stringify(cedDiskEntries)
+    );
+
+    editingCedDiskId = null;
+
+    document.getElementById("cancelCedDiskEdit").classList.add("hidden");
+
+    renderCedDiskEntries();
+
+    alert("CED-Disk wurde gespeichert.");
+}
+function toggleCedDiskEntries() {
+    const container = document.getElementById("cedDiskEntries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderCedDiskEntries();
+    }
+}
+function renderCedDiskEntries() {
+    const container = document.getElementById("cedDiskEntries");
+    if (!container) return;
+
+    if (cedDiskEntries.length === 0) {
+        container.innerHTML = "<p>Noch keine CED-Disks gespeichert.</p>";
+        return;
+    }
+
+    const sortedEntries = [...cedDiskEntries].sort(
+        (a, b) => b.date.localeCompare(a.date)
+    );
+
+    container.innerHTML = sortedEntries.map(entry => `
+        <div class="card">
+            <h4>CED-Disk vom ${entry.date.split("-").reverse().join(".")}</h4>
+
+            <p>
+                ${entry.values.map((value, i) =>
+                    `${[
+                        "Gelenkschmerzen",
+                        "Bauchschmerzen",
+                        "Kontrolle des Stuhlgangs",
+                        "Zwischenmenschliche Interaktionen",
+                        "Ausbildung und Arbeit",
+                        "Schlaf",
+                        "Energie",
+                        "Emotionen",
+                        "Körperbild",
+                        "Sexualität"
+                    ][i]}: ${value}/10`
+                ).join("<br>")}
+            </p>
+
+<button type="button" class="success"
+        onclick="editCedDiskEntry(${entry.id})">
+    Eintrag bearbeiten
+</button>
+
+<button type="button" class="danger"
+        onclick="deleteCedDiskEntry(${entry.id})">
+    Eintrag löschen
+</button>
+        </div>
+    `).join("");
+}
+function editCedDiskEntry(id) {
+    const entry = cedDiskEntries.find(item => item.id === id);
+
+    if (!entry) return;
+
+    editingCedDiskId = id;
+
+    document.getElementById("cedDiskDate").value = entry.date;
+
+    for (let i = 0; i < 10; i++) {
+        document.getElementById("ced" + i).value = entry.values[i];
+    }
+
+    updateCedDisk();
+
+    document.getElementById("cancelCedDiskEdit").classList.remove("hidden");
+
+    document.getElementById("cedDiskChart").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+function cancelCedDiskEdit() {
+    editingCedDiskId = null;
+
+    document.getElementById("cancelCedDiskEdit").classList.add("hidden");
+
+    for (let i = 0; i < 10; i++) {
+        document.getElementById("ced" + i).value = 0;
+    }
+
+    updateCedDisk();
+}
+function deleteCedDiskEntry(id) {
+    const confirmed = confirm(
+        "Möchtest du diesen CED-Disk-Eintrag wirklich löschen?"
+    );
+
+    if (!confirmed) return;
+
+    cedDiskEntries = cedDiskEntries.filter(
+        entry => entry.id !== id
+    );
+
+    localStorage.setItem(
+        "crohnicalsCedDiskEntries",
+        JSON.stringify(cedDiskEntries)
+    );
+
+    renderCedDiskEntries();
+}
 function showPage(page) {
     document.getElementById("home").classList.add("hidden");
     document.getElementById("symptoms").classList.add("hidden");
@@ -630,26 +1953,795 @@ function showPage(page) {
         document.getElementById("symptoms").classList.remove("hidden");
         renderEntries();
 
-    } else if (page === "stool") {
-        document.getElementById("stool").classList.remove("hidden");
-        renderStoolEntries();
+} else if (page === "stool") {
+    document.getElementById("stool").classList.remove("hidden");
+
+    const extremeDateField = document.getElementById("extremeDate");
+
+    if (extremeDateField && !extremeDateField.value) {
+        const now = new Date();
+        const localDate = new Date(
+            now.getTime() - now.getTimezoneOffset() * 60000
+        );
+
+        extremeDateField.value = localDate.toISOString().slice(0, 10);
+    }
+
+    renderStoolEntries();
 
     } else {
         const titles = {
             diary: "Tagesprotokoll",
             medication: "Medikamente",
+            sideEffects: "Nebenwirkungen und zusätzliche Beschwerden",
             nutrition: "Ernährung",
             labs: "Laborwerte",
             history: "Krankengeschichte",
             analysis: "Verlauf & Auswertung",
-            clinic: "Spitalsambulanz"
+            clinic: "Spitalsambulanz",
+            cedDisk: "CED-Disk"
         };
 
         document.getElementById("otherTitle").textContent =
             titles[page] || "Mein Bereich";
 
         document.getElementById("otherPage").classList.remove("hidden");
+        document.getElementById("diaryFormContainer").classList.toggle(
+    "hidden",
+    page !== "diary"
+);
+document.getElementById("medicationFormContainer").classList.toggle(
+    "hidden",
+    page !== "medication"
+);
+if (page === "medication") {
+    renderMedicationEntries();
+}
+document.getElementById("sideEffectsFormContainer").classList.toggle(
+    "hidden",
+    page !== "sideEffects"
+);
+document.getElementById("nutritionFormContainer").classList.toggle(
+    "hidden",
+    page !== "nutrition"
+);
+document.getElementById("cedDiskContainer").classList.toggle(
+    "hidden",
+    page !== "cedDisk"
+);
+document.getElementById("labsContainer").classList.toggle(
+    "hidden",
+    page !== "labs"
+);
+if (page === "labs") {
+    renderLabEntries();
+    document.getElementById("labBatchRows").innerHTML = "";
+
+    addLabBatchRow();
+
+    const dateField = document.getElementById("labBatchDate");
+
+    const now = new Date();
+    const localDate = new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+    );
+
+    dateField.value = localDate.toISOString().slice(0, 10);
+}
+if (page === "cedDisk") {
+    const dateField = document.getElementById("cedDiskDate");
+
+    if (!dateField.value) {
+        setDefaultDateTime("cedDiskDate");
     }
+
+    updateCedDisk();
+}
+if (page === "nutrition") {
+    if (!editingNutritionId) {
+    setNutritionDateTime();
+}
+    renderNutritionEntries();
+    renderNutritionDrinkTotal();
+}
+
+if (page === "sideEffects") {
+    const dateField = document.getElementById("sideEffectDate");
+
+    if (dateField && !dateField.value) {
+        const now = new Date();
+        const localDate = new Date(
+            now.getTime() - now.getTimezoneOffset() * 60000
+        );
+
+        dateField.value = localDate.toISOString().slice(0, 10);
+    }
+
+    renderSideEffectEntries();
+}
+const otherPlaceholder = document.getElementById("otherPlaceholder");
+
+if (otherPlaceholder) {
+    otherPlaceholder.classList.toggle(
+        "hidden",
+        page === "diary" || page === "cedDisk" || page === "labs"
+    );
+}
+if (page === "diary") {
+    const dateField = document.getElementById("diaryDate");
+
+    if (dateField && !dateField.value) {
+        const now = new Date();
+        const localDate = new Date(
+            now.getTime() - now.getTimezoneOffset() * 60000
+        );
+
+        dateField.value = localDate.toISOString().slice(0, 10);
+    }
+
+    renderDiaryEntries();
+}
+    }
+}
+// Tagesprotokoll
+// Medikamente
+// Nebenwirkungen und zusätzliche Beschwerden
+// Ernährungsprotokoll
+const nutritionStorageKey = "crohnicals_nutrition_v1";
+let nutritionEntries = [];
+let editingNutritionId = null;
+
+try {
+    nutritionEntries = JSON.parse(
+        localStorage.getItem(nutritionStorageKey) || "[]"
+    );
+
+    if (!Array.isArray(nutritionEntries)) {
+        nutritionEntries = [];
+    }
+} catch (error) {
+    nutritionEntries = [];
+}
+const sideEffectsStorageKey = "crohnicals_side_effects_v1";
+let sideEffectsEntries = [];
+let editingSideEffectId = null;
+
+try {
+    sideEffectsEntries = JSON.parse(
+        localStorage.getItem(sideEffectsStorageKey) || "[]"
+    );
+
+    if (!Array.isArray(sideEffectsEntries)) {
+        sideEffectsEntries = [];
+    }
+} catch (error) {
+    sideEffectsEntries = [];
+}
+const medicationStorageKey = "crohnicals_medications_v1";
+let medicationEntries = [];
+let editingMedicationId = null;
+
+try {
+    medicationEntries = JSON.parse(
+        localStorage.getItem(medicationStorageKey) || "[]"
+    );
+
+    if (!Array.isArray(medicationEntries)) {
+        medicationEntries = [];
+    }
+} catch (error) {
+    medicationEntries = [];
+}
+const diaryStorageKey = "crohnicals_diary_v1";
+let diaryEntries = [];
+let editingDiaryId = null;
+try {
+    diaryEntries = JSON.parse(
+        localStorage.getItem(diaryStorageKey) || "[]"
+    );
+    if (!Array.isArray(diaryEntries)) diaryEntries = [];
+} catch (error) {
+    diaryEntries = [];
+}
+function saveMedicationEntry() {
+    const name = document.getElementById("medName").value.trim();
+
+    if (!name) {
+        alert("Bitte gib einen Medikamentennamen ein.");
+        return;
+    }
+
+    const entry = {
+        id: editingMedicationId || (
+            Date.now().toString() + Math.random().toString(16).slice(2)
+        ),
+        name: name,
+        active: document.getElementById("medActive").value.trim(),
+        dose: document.getElementById("medDose").value.trim(),
+        frequency: document.getElementById("medFrequency").value,
+frequencyOther: document.getElementById("medFrequencyOther").value.trim(),
+        time: document.getElementById("medTime").value.trim(),
+        start: document.getElementById("medStart").value,
+        end: document.getElementById("medEnd").value,
+        reason: document.getElementById("medReason").value.trim(),
+        notes: document.getElementById("medNotes").value.trim()
+    };
+
+    const previousEntries = [...medicationEntries];
+
+    if (editingMedicationId) {
+        const index = medicationEntries.findIndex(
+            item => item.id === editingMedicationId
+        );
+
+        if (index !== -1) {
+            medicationEntries[index] = entry;
+        }
+    } else {
+        medicationEntries.push(entry);
+    }
+
+    try {
+        localStorage.setItem(
+            medicationStorageKey,
+            JSON.stringify(medicationEntries)
+        );
+    } catch (error) {
+        medicationEntries = previousEntries;
+        alert("Das Medikament konnte nicht gespeichert werden.");
+        return;
+    }
+
+    editingMedicationId = null;
+
+    document.getElementById("medName").value = "";
+    document.getElementById("medActive").value = "";
+    document.getElementById("medDose").value = "";
+    document.getElementById("medFrequency").value = "";
+    document.getElementById("medFrequencyOther").value = "";
+toggleMedicationFrequencyOther();
+    document.getElementById("medTime").value = "";
+    document.getElementById("medStart").value = "";
+    document.getElementById("medEnd").value = "";
+    document.getElementById("medReason").value = "";
+    document.getElementById("medNotes").value = "";
+
+    renderMedicationEntries();
+
+    alert("Das Medikament wurde gespeichert.");
+}
+function setNutritionDateTime() {
+    const now = new Date();
+
+    const date = now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
+
+    const time = String(now.getHours()).padStart(2, "0") + ":" +
+        String(now.getMinutes()).padStart(2, "0");
+
+    document.getElementById("nutritionDate").value = date;
+    document.getElementById("nutritionTime").value = time;
+}
+function saveNutritionEntry() {
+    const date = document.getElementById("nutritionDate").value;
+    const meal = document.getElementById("nutritionMeal").value;
+    const description = document.getElementById("nutritionDescription").value.trim();
+
+    const drink = document.getElementById("nutritionDrink").value;
+const drinkAmount = document.getElementById("nutritionDrinkAmount").value;
+
+const isDrinkOnly = !meal && drink && drinkAmount;
+
+if (!date) {
+    alert("Bitte ein Datum eintragen.");
+    return;
+}
+
+if (!isDrinkOnly && (!meal || !description)) {
+    alert("Bitte Mahlzeit und Beschreibung eintragen.");
+    return;
+}
+
+if (isDrinkOnly && (!drink || !drinkAmount)) {
+    alert("Bitte Getränkeart und Trinkmenge auswählen.");
+    return;
+}
+
+    const entry = {
+        id: editingNutritionId || (
+            Date.now().toString() + Math.random().toString(16).slice(2)
+        ),
+        date: date,
+        time: document.getElementById("nutritionTime").value,
+        meal: meal,
+        description: description,
+        foods: document.getElementById("nutritionFoods").value
+            .split(",")
+            .map(food => food.trim())
+            .filter(food => food !== ""),
+        amount: document.getElementById("nutritionAmount").value.trim(),
+        drink: document.getElementById("nutritionDrink").value,
+drinkAmount: document.getElementById("nutritionDrinkAmount").value === "custom"
+    ? document.getElementById("nutritionDrinkCustom").value
+    : document.getElementById("nutritionDrinkAmount").value,
+        preparation: document.getElementById("nutritionPreparation").value.trim(),
+        tolerance: document.getElementById("nutritionTolerance").value,
+        notes: document.getElementById("nutritionNotes").value.trim()
+    };
+
+    const previousEntries = [...nutritionEntries];
+
+    if (editingNutritionId) {
+        const index = nutritionEntries.findIndex(
+            item => item.id === editingNutritionId
+        );
+
+        if (index !== -1) {
+            nutritionEntries[index] = entry;
+        }
+    } else {
+        nutritionEntries.push(entry);
+    }
+
+    try {
+        localStorage.setItem(
+            nutritionStorageKey,
+            JSON.stringify(nutritionEntries)
+        );
+    } catch (error) {
+        nutritionEntries = previousEntries;
+        alert("Die Mahlzeit konnte nicht gespeichert werden.");
+        return;
+    }
+
+    editingNutritionId = null;
+
+    setNutritionDateTime();
+    
+    document.getElementById("nutritionMeal").value = "";
+    document.getElementById("nutritionDescription").value = "";
+    document.getElementById("nutritionFoods").value = "";
+    document.getElementById("nutritionAmount").value = "";
+    document.getElementById("nutritionDrink").value = "";
+document.getElementById("nutritionDrinkAmount").value = "";
+document.getElementById("nutritionDrinkCustom").value = "";
+toggleNutritionDrinkCustom();
+    document.getElementById("nutritionPreparation").value = "";
+    document.getElementById("nutritionTolerance").value = "";
+    document.getElementById("nutritionNotes").value = "";
+
+    renderNutritionEntries();
+    renderNutritionDrinkTotal();
+
+    alert("Die Mahlzeit wurde gespeichert.");
+}
+function toggleMedicationEntries() {
+    const container = document.getElementById("medicationEntries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderMedicationEntries();
+    }
+}
+function renderMedicationEntries() {
+    const container = document.getElementById("medicationEntries");
+    container.innerHTML = "";
+
+    medicationEntries.forEach(entry => {
+        const box = document.createElement("div");
+        box.className = "card";
+
+        const title = document.createElement("h3");
+        title.textContent = entry.name;
+        box.appendChild(title);
+
+        const details = [
+            ["Wirkstoff", entry.active],
+            ["Dosierung", entry.dose],
+            ["Einnahmehäufigkeit",
+    entry.frequency === "Andere" && entry.frequencyOther
+        ? "Andere: " + entry.frequencyOther
+        : entry.frequency
+],
+            ["Einnahmezeit", entry.time],
+            ["Beginn", entry.start],
+            ["Ende", entry.end],
+            ["Grund", entry.reason],
+            ["Nebenwirkungen und Notizen", entry.notes]
+        ];
+
+        details.forEach(([label, value]) => {
+            if (value) {
+                const paragraph = document.createElement("p");
+                paragraph.textContent = label + ": " + value;
+                box.appendChild(paragraph);
+            }
+        });
+
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Eintrag bearbeiten";
+        edit.addEventListener("click", () => {
+            editMedicationEntry(entry.id);
+        });
+        box.appendChild(edit);
+
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "Eintrag löschen";
+        remove.addEventListener("click", () => {
+            if (confirm("Möchtest du dieses Medikament wirklich löschen?")) {
+                medicationEntries = medicationEntries.filter(
+                    item => item.id !== entry.id
+                );
+
+                localStorage.setItem(
+                    medicationStorageKey,
+                    JSON.stringify(medicationEntries)
+                );
+
+                renderMedicationEntries();
+            }
+        });
+        box.appendChild(remove);
+
+        container.appendChild(box);
+    });
+}
+function toggleNutritionEntries() {
+    const container = document.getElementById("nutritionEntries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderNutritionEntries();
+    }
+}
+function renderNutritionEntries() {
+    const container = document.getElementById("nutritionEntries");
+    container.innerHTML = "";
+
+    if (nutritionEntries.length === 0) {
+        container.textContent = "Noch keine Mahlzeiten dokumentiert.";
+        return;
+    }
+
+    const sortedEntries = [...nutritionEntries].sort((a, b) => {
+        return (b.date + (b.time || "")).localeCompare(
+            a.date + (a.time || "")
+        );
+    });
+
+    sortedEntries.forEach(entry => {
+        const box = document.createElement("div");
+        box.className = "card";
+
+        const title = document.createElement("h3");
+        title.textContent =
+    entry.date + " – " +
+    (entry.meal || "Getränk") +
+    (entry.time ? " (" + entry.time + ")" : "");
+        box.appendChild(title);
+
+        const details = [
+            ["Mahlzeit", entry.description || ""],
+            ["Lebensmittel", Array.isArray(entry.foods) ? entry.foods.join(", ") : ""],
+            ["Menge", entry.amount],
+            ["Getränk", entry.drink],
+["Trinkmenge", entry.drinkAmount ? entry.drinkAmount + " ml" : ""],
+            ["Zubereitung", entry.preparation],
+            ["Verträglichkeit", entry.tolerance],
+            ["Notizen", entry.notes]
+        ];
+
+        details.forEach(([label, value]) => {
+            if (value) {
+                const paragraph = document.createElement("p");
+                paragraph.textContent = label + ": " + value;
+                box.appendChild(paragraph);
+            }
+        });
+
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Eintrag bearbeiten";
+        edit.addEventListener("click", () => {
+            editNutritionEntry(entry.id);
+        });
+        box.appendChild(edit);
+
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "Eintrag löschen";
+        remove.addEventListener("click", () => {
+            if (confirm("Möchtest du diese Mahlzeit wirklich löschen?")) {
+                nutritionEntries = nutritionEntries.filter(
+                    item => item.id !== entry.id
+                );
+
+                localStorage.setItem(
+                    nutritionStorageKey,
+                    JSON.stringify(nutritionEntries)
+                );
+                renderNutritionDrinkTotal();
+
+                renderNutritionEntries();
+            }
+        });
+        box.appendChild(remove);
+
+        container.appendChild(box);
+    });
+}
+function renderNutritionDrinkTotal() {
+    const today = new Date();
+    const todayString =
+        today.getFullYear() + "-" +
+        String(today.getMonth() + 1).padStart(2, "0") + "-" +
+        String(today.getDate()).padStart(2, "0");
+
+    const total = nutritionEntries
+        .filter(entry => entry.date === todayString)
+        .reduce((sum, entry) => {
+            return sum + (Number(entry.drinkAmount) || 0);
+        }, 0);
+
+    document.getElementById("nutritionTodayDrinkTotal").textContent =
+        total >= 1000
+            ? (total / 1000).toFixed(2).replace(".", ",") + " Liter (" + total + " ml)"
+            : total + " ml";
+}
+
+function editNutritionEntry(id) {
+    const entry = nutritionEntries.find(item => item.id === id);
+
+    if (!entry) return;
+
+    document.getElementById("nutritionDate").value = entry.date || "";
+    document.getElementById("nutritionTime").value = entry.time || "";
+    document.getElementById("nutritionMeal").value = entry.meal || "";
+    document.getElementById("nutritionDescription").value = entry.description || "";
+
+    document.getElementById("nutritionFoods").value =
+        Array.isArray(entry.foods) ? entry.foods.join(", ") : "";
+
+    document.getElementById("nutritionAmount").value = entry.amount || "";
+    document.getElementById("nutritionDrink").value = entry.drink || "";
+
+const drinkAmount = String(entry.drinkAmount || "");
+const drinkAmountOptions = ["100", "150", "200", "250", "300", "500"];
+
+if (drinkAmountOptions.includes(drinkAmount)) {
+    document.getElementById("nutritionDrinkAmount").value = drinkAmount;
+    document.getElementById("nutritionDrinkCustom").value = "";
+} else if (drinkAmount !== "") {
+    document.getElementById("nutritionDrinkAmount").value = "custom";
+    document.getElementById("nutritionDrinkCustom").value = drinkAmount;
+} else {
+    document.getElementById("nutritionDrinkAmount").value = "";
+    document.getElementById("nutritionDrinkCustom").value = "";
+}
+
+toggleNutritionDrinkCustom();
+    document.getElementById("nutritionPreparation").value = entry.preparation || "";
+    document.getElementById("nutritionTolerance").value = entry.tolerance || "";
+    document.getElementById("nutritionNotes").value = entry.notes || "";
+
+    editingNutritionId = id;
+
+    showPage("nutrition");
+
+    alert("Mahlzeit geladen. Du kannst sie jetzt bearbeiten.");
+}
+
+function editMedicationEntry(id) {
+    const entry = medicationEntries.find(item => item.id === id);
+
+    if (!entry) return;
+
+    document.getElementById("medName").value = entry.name || "";
+    document.getElementById("medActive").value = entry.active || "";
+    document.getElementById("medDose").value = entry.dose || "";
+    document.getElementById("medFrequency").value = entry.frequency || "";
+    document.getElementById("medFrequencyOther").value = entry.frequencyOther || "";
+toggleMedicationFrequencyOther();
+    document.getElementById("medTime").value = entry.time || "";
+    document.getElementById("medStart").value = entry.start || "";
+    document.getElementById("medEnd").value = entry.end || "";
+    document.getElementById("medReason").value = entry.reason || "";
+    document.getElementById("medNotes").value = entry.notes || "";
+
+    editingMedicationId = id;
+
+    showPage("medication");
+
+    alert("Medikament geladen. Du kannst es jetzt bearbeiten.");
+}
+function saveSideEffectEntry() {
+    const date = document.getElementById("sideEffectDate").value;
+    const type = document.getElementById("sideEffectType").value.trim();
+    const severity = document.getElementById("sideEffectSeverity").value;
+
+    if (!date || !type) {
+        alert("Bitte Datum und Art der Beschwerde eintragen.");
+        return;
+    }
+
+    if (
+        severity !== "" &&
+        (Number(severity) < 0 || Number(severity) > 10)
+    ) {
+        alert("Bitte eine Stärke zwischen 0 und 10 eingeben.");
+        return;
+    }
+
+    const entry = {
+        id: editingSideEffectId || (
+            Date.now().toString() + Math.random().toString(16).slice(2)
+        ),
+        date: date,
+        type: type,
+        severity: severity,
+        duration: document.getElementById("sideEffectDuration").value.trim(),
+        course: document.getElementById("sideEffectCourse").value,
+        cause: document.getElementById("sideEffectCause").value.trim(),
+        medication: document.getElementById("sideEffectMedication").value,
+        notes: document.getElementById("sideEffectNotes").value.trim()
+    };
+
+    const previousEntries = [...sideEffectsEntries];
+
+    if (editingSideEffectId) {
+        const index = sideEffectsEntries.findIndex(
+            item => item.id === editingSideEffectId
+        );
+
+        if (index !== -1) {
+            sideEffectsEntries[index] = entry;
+        }
+    } else {
+        sideEffectsEntries.push(entry);
+    }
+
+    try {
+        localStorage.setItem(
+            sideEffectsStorageKey,
+            JSON.stringify(sideEffectsEntries)
+        );
+    } catch (error) {
+        sideEffectsEntries = previousEntries;
+        alert("Der Eintrag konnte nicht gespeichert werden.");
+        return;
+    }
+
+    editingSideEffectId = null;
+
+    document.getElementById("sideEffectDate").value = "";
+    document.getElementById("sideEffectType").value = "";
+    document.getElementById("sideEffectSeverity").value = "";
+    document.getElementById("sideEffectDuration").value = "";
+    document.getElementById("sideEffectCourse").value = "";
+    document.getElementById("sideEffectCause").value = "";
+    document.getElementById("sideEffectMedication").value = "";
+    document.getElementById("sideEffectNotes").value = "";
+
+    renderSideEffectEntries();
+
+    alert("Der Eintrag wurde gespeichert.");
+}
+function toggleSideEffectsEntries() {
+    const container = document.getElementById("sideEffectsEntries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderSideEffectEntries();
+    }
+}
+function renderSideEffectEntries() {
+    const container = document.getElementById("sideEffectsEntries");
+    container.innerHTML = "";
+
+   [...sideEffectsEntries].sort((a, b) => {
+    return new Date(b.date) - new Date(a.date);
+}).forEach(entry => {
+        const box = document.createElement("div");
+        box.className = "card";
+
+        const title = document.createElement("h3");
+        title.textContent = entry.type + " – " + entry.date;
+        box.appendChild(title);
+
+        const details = [
+            ["Stärke", entry.severity ? entry.severity + " / 10" : ""],
+            ["Dauer", entry.duration],
+            ["Verlauf", entry.course],
+            ["Möglicher Auslöser", entry.cause],
+            ["Medikamentenbezug", entry.medication],
+            ["Notizen", entry.notes]
+        ];
+
+        details.forEach(([label, value]) => {
+            if (value) {
+                const paragraph = document.createElement("p");
+                paragraph.textContent = label + ": " + value;
+                box.appendChild(paragraph);
+            }
+        });
+
+        const edit = document.createElement("button");
+        edit.className = "secondary";
+        edit.textContent = "Eintrag bearbeiten";
+        edit.addEventListener("click", () => {
+            editSideEffectEntry(entry.id);
+        });
+        box.appendChild(edit);
+
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "Eintrag löschen";
+        remove.addEventListener("click", () => {
+            if (confirm("Möchtest du diesen Eintrag wirklich löschen?")) {
+                sideEffectsEntries = sideEffectsEntries.filter(
+                    item => item.id !== entry.id
+                );
+
+                localStorage.setItem(
+                    sideEffectsStorageKey,
+                    JSON.stringify(sideEffectsEntries)
+                );
+
+                renderSideEffectEntries();
+            }
+        });
+        box.appendChild(remove);
+
+        container.appendChild(box);
+    });
+}
+function editSideEffectEntry(id) {
+    const entry = sideEffectsEntries.find(item => item.id === id);
+
+    if (!entry) return;
+
+    document.getElementById("sideEffectDate").value = entry.date || "";
+    document.getElementById("sideEffectType").value = entry.type || "";
+    document.getElementById("sideEffectSeverity").value = entry.severity || "";
+    document.getElementById("sideEffectDuration").value = entry.duration || "";
+    document.getElementById("sideEffectCourse").value = entry.course || "";
+    document.getElementById("sideEffectCause").value = entry.cause || "";
+    document.getElementById("sideEffectMedication").value = entry.medication || "";
+    document.getElementById("sideEffectNotes").value = entry.notes || "";
+
+    editingSideEffectId = id;
+
+    showPage("sideEffects");
+
+    alert("Eintrag geladen. Du kannst ihn jetzt bearbeiten.");
+}
+function toggleMedicationFrequencyOther() {
+    const frequency = document.getElementById("medFrequency").value;
+
+    document.getElementById("medFrequencyOtherContainer").classList.toggle(
+        "hidden",
+        frequency !== "Andere"
+    );
+}
+function toggleNutritionDrinkCustom() {
+    const amount = document.getElementById("nutritionDrinkAmount").value;
+
+    document.getElementById("nutritionDrinkCustomContainer").classList.toggle(
+        "hidden",
+        amount !== "custom"
+    );
 }
 function setCurrentDateTime() {
     const now = new Date();
@@ -657,11 +2749,267 @@ function setCurrentDateTime() {
     document.getElementById("date").value = localDate.toISOString().slice(0,10);
     document.getElementById("time").value = localDate.toISOString().slice(11,16);
 }
+function setDefaultDateTime(dateId, timeId = null) {
+    const now = new Date();
 
+    const localDate = new Date(
+        now.getTime() - now.getTimezoneOffset() * 60000
+    );
+
+    const dateField = document.getElementById(dateId);
+
+    if (dateField) {
+        dateField.value = localDate.toISOString().slice(0, 10);
+    }
+
+    if (timeId) {
+        const timeField = document.getElementById(timeId);
+
+        if (timeField) {
+            timeField.value = localDate.toISOString().slice(11, 16);
+        }
+    }
+}
+function saveDiaryEntry() {
+    const date = document.getElementById("diaryDate").value;
+
+    if (!date) {
+        alert("Bitte ein Datum auswählen.");
+        return;
+    }
+
+    const measurements = [1, 2, 3].map(i => ({
+    time: document.getElementById(`diaryTime${i}`).value,
+    energy: document.getElementById(`diaryEnergy${i}`).value,
+    fatigue: document.getElementById(`diaryFatigue${i}`).value
+}));
+
+for (const measurement of measurements) {
+    const hasAnyValue =
+        measurement.time !== "" ||
+        measurement.energy !== "" ||
+        measurement.fatigue !== "";
+
+    if (hasAnyValue) {
+        if (
+            measurement.time === "" ||
+            measurement.energy === "" ||
+            measurement.fatigue === ""
+        ) {
+            alert("Bitte bei jeder begonnenen Messung Uhrzeit, Energie und Müdigkeit vollständig eintragen.");
+            return;
+        }
+
+        if (
+            Number(measurement.energy) < 0 ||
+            Number(measurement.energy) > 10 ||
+            Number(measurement.fatigue) < 0 ||
+            Number(measurement.fatigue) > 10
+        ) {
+            alert("Bitte Werte zwischen 0 und 10 eingeben.");
+            return;
+        }
+    }
+}
+
+const savedMeasurements = measurements.filter(m =>
+    m.time !== "" && m.energy !== "" && m.fatigue !== ""
+);
+
+    const entry = {
+    id: editingDiaryId || (
+        Date.now().toString() + Math.random().toString(16).slice(2)
+    ),
+    date: date,
+    wellbeing: document.getElementById("diaryWellbeing").value,
+    measurements: savedMeasurements,
+    sleep: document.getElementById("diarySleep").value,
+    notes: document.getElementById("diaryNotes").value.trim()
+};
+
+const previousEntries = [...diaryEntries];
+
+if (editingDiaryId) {
+    const index = diaryEntries.findIndex(
+        item => item.id === editingDiaryId
+    );
+
+    if (index !== -1) {
+        diaryEntries[index] = entry;
+    }
+} else {
+    diaryEntries.push(entry);
+}
+
+try {
+    localStorage.setItem(
+        diaryStorageKey,
+        JSON.stringify(diaryEntries)
+    );
+} catch (error) {
+    diaryEntries = previousEntries;
+    alert("Das Tagesprotokoll konnte nicht gespeichert werden.");
+    return;
+}
+
+editingDiaryId = null;
+renderDiaryEntries();
+    document.getElementById("diaryWellbeing").value = "";
+
+for (let i = 1; i <= 3; i++) {
+    document.getElementById(`diaryTime${i}`).value = "";
+    document.getElementById(`diaryEnergy${i}`).value = "";
+    document.getElementById(`diaryFatigue${i}`).value = "";
+}
+
+document.getElementById("diarySleep").value = "";
+document.getElementById("diaryNotes").value = "";
+
+    alert("Dein Tagesprotokoll wurde gespeichert.");
+}
 document.getElementById("severity").addEventListener("input", function() {
     document.getElementById("severityNumber").textContent = this.value;
 });
+function editDiaryEntry(id) {
+    const entry = diaryEntries.find(item => item.id === id);
 
+    if (!entry) return;
+
+    document.getElementById("diaryDate").value = entry.date;
+    document.getElementById("diaryWellbeing").value = entry.wellbeing || "";
+    document.getElementById("diarySleep").value = entry.sleep || "";
+    document.getElementById("diaryNotes").value = entry.notes || "";
+
+    const measurements = Array.isArray(entry.measurements)
+        ? entry.measurements
+        : [];
+
+    for (let i = 1; i <= 3; i++) {
+        const measurement = measurements[i - 1] || {};
+
+        document.getElementById(`diaryTime${i}`).value = measurement.time || "";
+        document.getElementById(`diaryEnergy${i}`).value = measurement.energy || "";
+        document.getElementById(`diaryFatigue${i}`).value = measurement.fatigue || "";
+    }
+
+    editingDiaryId = id;
+
+    showPage("diary");
+
+    alert("Eintrag geladen. Du kannst ihn jetzt bearbeiten.");
+}
+function toggleHealthData() {
+    const container = document.getElementById("healthDataTiles");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+}
+function toggleDiaryEntries() {
+    const container = document.getElementById("diaryEntries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderDiaryEntries();
+    }
+}
+function renderDiaryEntries() {
+    const container = document.getElementById("diaryEntries");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+if (diaryEntries.length === 0) {
+    container.innerHTML = "<p>Noch keine Tagesprotokolle vorhanden.</p>";
+    return;
+}
+
+    const sortedEntries = [...diaryEntries].sort((a, b) =>
+        b.date.localeCompare(a.date)
+    );
+    
+    sortedEntries.forEach(entry => {
+        const box = document.createElement("div");
+        box.className = "card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = entry.date;
+        box.appendChild(heading);
+
+        const wellbeing = document.createElement("p");
+        wellbeing.textContent =
+            "Befinden: " + (entry.wellbeing || "Keine Angabe");
+        box.appendChild(wellbeing);
+
+        const measurementHeading = document.createElement("h4");
+        measurementHeading.textContent = "Energie und Müdigkeit";
+        box.appendChild(measurementHeading);
+
+        const measurements = Array.isArray(entry.measurements)
+            ? entry.measurements
+            : [];
+
+        if (measurements.length === 0) {
+            const empty = document.createElement("p");
+            empty.textContent = "Keine Messungen eingetragen.";
+            box.appendChild(empty);
+        }
+
+        measurements.forEach((measurement, index) => {
+            const p = document.createElement("p");
+            p.textContent =
+                "Messung " + (index + 1) +
+                " · " + measurement.time + " Uhr" +
+                " · Energie: " + measurement.energy + "/10" +
+                " · Müdigkeit: " + measurement.fatigue + "/10";
+            box.appendChild(p);
+        });
+
+        const sleep = document.createElement("p");
+        sleep.textContent =
+            "Schlafqualität: " + (entry.sleep || "Keine Angabe");
+        box.appendChild(sleep);
+
+        const notes = document.createElement("p");
+        notes.textContent =
+            "Notizen: " + (entry.notes || "Keine Notizen");
+        box.appendChild(notes);
+const edit = document.createElement("button");
+edit.className = "secondary";
+edit.textContent = "Eintrag bearbeiten";
+
+edit.addEventListener("click", () => {
+    editDiaryEntry(entry.id);
+});
+
+box.appendChild(edit);
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "Eintrag löschen";
+
+        remove.addEventListener("click", () => {
+            if (confirm("Möchtest du diesen Eintrag wirklich löschen?")) {
+                diaryEntries = diaryEntries.filter(
+                    item => item.id !== entry.id
+                );
+
+                localStorage.setItem(
+                    diaryStorageKey,
+                    JSON.stringify(diaryEntries)
+                );
+
+                renderDiaryEntries();
+            }
+        });
+
+        box.appendChild(remove);
+        container.appendChild(box);
+    });
+}
 document.getElementById("symptomForm").addEventListener("submit", function(event) {
     event.preventDefault();
 
@@ -673,9 +3021,11 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
             return;
         }
     }
-
+    const previousEntries = [...entries];
     const entry = {
-        id: Date.now().toString() + Math.random().toString(16).slice(2),
+        id: editingSymptomId || (
+    Date.now().toString() + Math.random().toString(16).slice(2)
+),
         symptom: symptom,
         date: document.getElementById("date").value,
         time: document.getElementById("time").value,
@@ -691,16 +3041,27 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
         notes: document.getElementById("notes").value.trim()
     };
 
+    if (editingSymptomId) {
+    const index = entries.findIndex(
+        item => item.id === editingSymptomId
+    );
+
+    if (index !== -1) {
+        entries[index] = entry;
+    }
+} else {
     entries.push(entry);
+}
 
     try {
         localStorage.setItem(storageKey, JSON.stringify(entries));
     } catch (error) {
         alert("Der Eintrag konnte nicht gespeichert werden. Bitte prüfe den verfügbaren Speicherplatz.");
-        entries.pop();
+        entries.length = 0;
+entries.push(...previousEntries);
         return;
     }
-
+editingSymptomId = null;
     this.reset();
     setCurrentDateTime();
     document.getElementById("severity").value = 5;
@@ -709,7 +3070,42 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
     renderEntries();
     alert("Dein Eintrag wurde gespeichert.");
 });
+function editSymptomEntry(id) {
+    const entry = entries.find(item => item.id === id);
+    if (!entry) return;
 
+    document.getElementById("date").value = entry.date || "";
+    document.getElementById("time").value = entry.time || "";
+    document.getElementById("severity").value = entry.severity || "";
+    document.getElementById("painType").value = entry.painType || "";
+    document.getElementById("duration").value = entry.duration || "";
+    document.getElementById("course").value = entry.course || "";
+    document.getElementById("location").value = entry.location || "";
+    document.getElementById("side").value = entry.side || "";
+    document.getElementById("customLocation").value = entry.customLocation || "";
+    document.getElementById("relief").value = entry.relief || "";
+    document.getElementById("reliefEffect").value = entry.reliefEffect || "";
+    document.getElementById("notes").value = entry.notes || "";
+
+    const symptomSelect = document.getElementById("symptom");
+    const symptomOptionExists = [...symptomSelect.options].some(
+        option => option.value === entry.symptom
+    );
+
+    if (symptomOptionExists) {
+        symptomSelect.value = entry.symptom;
+    } else {
+        symptomSelect.value = "Andere";
+        document.getElementById("customSymptom").value = entry.symptom || "";
+    }
+
+    symptomSelect.dispatchEvent(new Event("change"));
+
+    editingSymptomId = id;
+    showPage("symptoms");
+
+    alert("Eintrag geladen. Du kannst ihn jetzt bearbeiten.");
+}
 function renderEntries() {
     const container = document.getElementById("entries");
     container.replaceChildren();
@@ -754,7 +3150,13 @@ function renderEntries() {
             p.textContent = detail;
             box.appendChild(p);
         });
-
+const edit = document.createElement("button");
+edit.className = "secondary";
+edit.textContent = "Eintrag bearbeiten";
+edit.addEventListener("click", () => {
+    editSymptomEntry(entry.id);
+});
+box.appendChild(edit);
         const remove = document.createElement("button");
         remove.className = "delete";
         remove.textContent = "Eintrag löschen";
@@ -769,12 +3171,35 @@ function renderEntries() {
         container.appendChild(box);
     });
 }
+function toggleEntries() {
+    const container = document.getElementById("entries");
+
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderEntries();
+    }
+}
 function exportBackup() {
     const backup = {
         app: "Crohnicals",
-        version: 1,
+        version: 3,
         created: new Date().toISOString(),
-        symptoms: entries
+
+        // Bisherige Bereiche
+        labEntries: labEntries,
+        symptoms: entries,
+        stoolEntries: stoolEntries,
+        extremeEvents: extremeEvents,
+        cedDiskEntries: cedDiskEntries,
+
+        // Zusätzliche Bereiche
+        diaryEntries: diaryEntries,
+        medicationEntries: medicationEntries,
+        sideEffectsEntries: sideEffectsEntries,
+        nutritionEntries: nutritionEntries
     };
 
     const blob = new Blob(
@@ -793,7 +3218,21 @@ function exportBackup() {
 function importBackup() {
     document.getElementById("backupFile").click();
 }
+function mergeEntries(existing, incoming) {
+    const result = [...existing];
+    const existingIds = new Set(
+        existing.map(entry => entry.id)
+    );
 
+    incoming.forEach(entry => {
+        if (!existingIds.has(entry.id)) {
+            result.push(entry);
+            existingIds.add(entry.id);
+        }
+    });
+
+    return result;
+}
 function restoreBackup(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -811,15 +3250,136 @@ function restoreBackup(event) {
                 throw new Error("Ungültige Sicherungsdatei");
             }
 
-            if (!confirm("Vorhandene Einträge durch die Sicherung ersetzen?")) {
-                event.target.value = "";
-                return;
-            }
+const choice = prompt(
+    "Wie möchtest du die Sicherung wiederherstellen?\n\n" +
+    "1 = Vorhandene Daten vollständig ersetzen\n" +
+    "2 = Mit vorhandenen Daten zusammenführen\n\n" +
+    "Bitte 1 oder 2 eingeben:"
+);
 
-            entries = backup.symptoms;
-            localStorage.setItem(storageKey, JSON.stringify(entries));
-            renderEntries();
-            alert("Sicherung wiederhergestellt.");
+if (choice !== "1" && choice !== "2") {
+    event.target.value = "";
+    return;
+}
+
+const merge = choice === "2";
+
+            // Beschwerden wiederherstellen
+entries = merge
+    ? mergeEntries(entries, backup.symptoms)
+    : backup.symptoms;
+localStorage.setItem(storageKey, JSON.stringify(entries));
+renderEntries();
+
+// Stuhlprotokoll wiederherstellen
+if (Array.isArray(backup.stoolEntries)) {
+  stoolEntries = merge
+    ? mergeEntries(stoolEntries, backup.stoolEntries)
+    : backup.stoolEntries;
+    localStorage.setItem(
+        stoolStorageKey,
+        JSON.stringify(stoolEntries)
+    );
+    renderStoolEntries();
+}
+
+// EXTREM-Ereignisse wiederherstellen
+if (Array.isArray(backup.extremeEvents)) {
+extremeEvents = merge
+    ? mergeEntries(extremeEvents, backup.extremeEvents)
+    : backup.extremeEvents;
+    localStorage.setItem(
+        extremeStorageKey,
+        JSON.stringify(extremeEvents)
+    );
+    renderExtremeEvents();
+}
+// CED-Disk wiederherstellen
+if (Array.isArray(backup.cedDiskEntries)) {
+cedDiskEntries = merge
+    ? mergeEntries(cedDiskEntries, backup.cedDiskEntries)
+    : backup.cedDiskEntries;
+
+    localStorage.setItem(
+        "crohnicalsCedDiskEntries",
+        JSON.stringify(cedDiskEntries)
+    );
+
+    renderCedDiskEntries();
+}
+// Laborwerte wiederherstellen
+if (Array.isArray(backup.labEntries)) {
+    labEntries = merge
+        ? mergeEntries(labEntries, backup.labEntries)
+        : backup.labEntries;
+
+    localStorage.setItem(
+        labStorageKey,
+        JSON.stringify(labEntries)
+    );
+
+    renderLabEntries();
+}
+
+// Tagesprotokoll wiederherstellen
+if (Array.isArray(backup.diaryEntries)) {
+    diaryEntries = merge
+        ? mergeEntries(diaryEntries, backup.diaryEntries)
+        : backup.diaryEntries;
+
+    localStorage.setItem(
+        diaryStorageKey,
+        JSON.stringify(diaryEntries)
+    );
+
+    renderDiaryEntries();
+}
+
+// Medikamente wiederherstellen
+if (Array.isArray(backup.medicationEntries)) {
+    medicationEntries = merge
+        ? mergeEntries(medicationEntries, backup.medicationEntries)
+        : backup.medicationEntries;
+
+    localStorage.setItem(
+        medicationStorageKey,
+        JSON.stringify(medicationEntries)
+    );
+
+    renderMedicationEntries();
+}
+// Nebenwirkungen wiederherstellen
+if (Array.isArray(backup.sideEffectsEntries)) {
+    sideEffectsEntries = merge
+        ? mergeEntries(sideEffectsEntries, backup.sideEffectsEntries)
+        : backup.sideEffectsEntries;
+
+    localStorage.setItem(
+        sideEffectsStorageKey,
+        JSON.stringify(sideEffectsEntries)
+    );
+
+    renderSideEffectEntries();
+}
+// Ernährung wiederherstellen
+if (Array.isArray(backup.nutritionEntries)) {
+    nutritionEntries = merge
+        ? mergeEntries(nutritionEntries, backup.nutritionEntries)
+        : backup.nutritionEntries;
+
+    localStorage.setItem(
+        nutritionStorageKey,
+        JSON.stringify(nutritionEntries)
+    );
+
+    renderNutritionEntries();
+}
+
+alert(
+    merge
+        ? "Die Sicherung wurde mit deinen vorhandenen Daten zusammengeführt."
+        : "Die Sicherung wurde vollständig wiederhergestellt."
+);
         } catch (error) {
             alert("Die Sicherungsdatei ist ungültig.");
         }
@@ -872,22 +3432,46 @@ function saveExtremeEvent() {
         JSON.stringify(extremeEvents)
     );
 
-    document.getElementById("extremeEndDate").value = "";
-    document.getElementById("extremeEndTime").value = "";
-    document.getElementById("extremeNotes").value = "";
+document.getElementById("extremeDate").value = "";
+
+const now = new Date();
+const localDate = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60000
+);
+
+document.getElementById("extremeDate").value =
+    localDate.toISOString().slice(0, 10);
+
+document.getElementById("extremeEndDate").value = "";
+document.getElementById("extremeEndTime").value = "";
+document.getElementById("extremeNotes").value = "";
 
     renderExtremeEvents();
     editingExtremeId = null;
 
     alert("Extremereignis wurde gespeichert.");
 }
+function toggleExtremeEntries() {
+    const container = document.getElementById("extremeEntries");
 
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderExtremeEvents();
+    }
+}
 function renderExtremeEvents() {
     const container = document.getElementById("extremeEntries");
 
     container.innerHTML = "";
 
-    extremeEvents.forEach(event => {
+   [...extremeEvents].sort((a, b) => {
+    const dateA = new Date(`${a.date}T${a.time || "00:00"}`);
+    const dateB = new Date(`${b.date}T${b.time || "00:00"}`);
+    return dateB - dateA;
+}).forEach(event => {
         const card = document.createElement("div");
         card.className = "entry";
 
@@ -896,11 +3480,11 @@ function renderExtremeEvents() {
             <p>Ende: ${event.endDate || "Keine Angabe"}
             ${event.endTime || ""}</p>
             <p>Notizen: ${event.notes || "Keine"}</p>
-            <button onclick="editExtremeEvent(${event.id})">
+            <button class="secondary" onclick="editExtremeEvent(${event.id})">
     Eintrag bearbeiten
 </button>
 
-<button class="secondary"
+<button class="delete"
     onclick="deleteExtremeEvent(${event.id})">
     Eintrag löschen
 </button>
@@ -1007,8 +3591,13 @@ duration,
 durationType,
         count,
         first,
-        firstFeatures: Array.from(document.getElementById("stoolFirstFeatures").selectedOptions).map(option => option.value),
-secondFeatures: Array.from(document.getElementById("stoolSecondFeatures").selectedOptions).map(option => option.value),
+  firstFeatures: Array.from(
+    document.querySelectorAll(".stool-first-feature:checked")
+).map(option => option.value),
+
+secondFeatures: Array.from(
+    document.querySelectorAll(".stool-second-feature:checked")
+).map(option => option.value),
         second: document.getElementById("stoolSecond").value,
 further: document.getElementById("stoolFurther").value.trim(),
         amount: document.getElementById("stoolAmount").value,
@@ -1033,11 +3622,11 @@ further: document.getElementById("stoolFurther").value.trim(),
 
     document.getElementById("stoolFurther").value = "";
 document.getElementById("stoolSecond").value = "";
-document.getElementById("stoolSecondFeatures").selectedIndex = -1;
 document.getElementById("stoolNotes").value = "";
 document.getElementById("stoolCount").value = "1";
 document.getElementById("stoolFirst").value = "";
-document.getElementById("stoolFirstFeatures").selectedIndex = -1;
+document.querySelectorAll(".stool-first-feature, .stool-second-feature")
+    .forEach(checkbox => checkbox.checked = false);
 document.getElementById("stoolAmount").value = "";
 
     renderStoolEntries();
@@ -1046,39 +3635,67 @@ document.getElementById("stoolAmount").value = "";
 
     alert("Stuhleintrag wurde gespeichert.");
 }
-
-function renderStoolEntries() {
+function toggleStoolEntries() {
     const container = document.getElementById("stoolEntries");
 
+    if (!container) return;
+
+    container.classList.toggle("hidden");
+
+    if (!container.classList.contains("hidden")) {
+        renderStoolEntries();
+    }
+}
+function renderStoolEntries() {
+    const container = document.getElementById("stoolEntries");
     container.innerHTML = "";
 
-    stoolEntries.forEach(entry => {
+    [...stoolEntries].sort((a, b) => {
+        const dateA = new Date(`${a.date}T${a.time || "00:00"}`);
+        const dateB = new Date(`${b.date}T${b.time || "00:00"}`);
+        return dateB - dateA;
+    }).forEach(entry => {
         const card = document.createElement("div");
         card.className = "entry";
 
-        card.innerHTML = `
-            <strong>${entry.date} – ${entry.time}</strong>
-            <p>Endzeit: ${entry.endTime || "Keine Angabe"}</p>
-<p>Dauer: ${entry.duration} Minuten (${entry.durationType})</p>
-            <p>Stuhlentleerungen: ${entry.count}</p>
-            <p>Erster Abschnitt: ${entry.first}</p>
-            <p>Zusatzmerkmale – erster Abschnitt: ${(entry.firstFeatures || []).join(", ") || "Keine"}</p>
-           <p>Weiterer Abschnitt: ${entry.second || "Keine Angabe"}</p>
-           <p>Zusatzmerkmale – zweiter Abschnitt: ${(entry.secondFeatures || []).join(", ") || "Keine"}</p>
-<p>Weitere Beschreibung: ${entry.further || "Keine Angabe"}</p>
-            <p>Menge: ${entry.amount || "Keine Angabe"}</p>
-            <p>Stuhlkontrolle: ${entry.control || "Keine Angabe / kein Vorfall"}</p>
-            <p>Notizen: ${entry.notes || "Keine"}</p>
-           <button onclick="editStoolEntry(${entry.id})">
-    Eintrag bearbeiten
-</button>
+        let html = `<strong>${entry.date} – ${entry.time}</strong>`;
 
-<button class="secondary" onclick="deleteStoolEntry(${entry.id})">
-    Eintrag löschen
-</button>
+        function addLine(label, value) {
+            if (value !== undefined && value !== null && String(value).trim() !== "") {
+                html += `<p>${label}: ${value}</p>`;
+            }
+        }
+
+        addLine("Endzeit", entry.endTime);
+        addLine("Dauer", entry.duration ? `${entry.duration} Minuten (${entry.durationType || ""})` : "");
+        addLine("Stuhlentleerungen", entry.count);
+        addLine("Erster Abschnitt", entry.first);
+
+        if (entry.firstFeatures && entry.firstFeatures.length > 0) {
+            addLine("Zusatzmerkmale – erster Abschnitt", entry.firstFeatures.join(", "));
+        }
+
+        addLine("Weiterer Abschnitt", entry.second);
+
+        if (entry.secondFeatures && entry.secondFeatures.length > 0) {
+            addLine("Zusatzmerkmale – zweiter Abschnitt", entry.secondFeatures.join(", "));
+        }
+
+        addLine("Weitere Beschreibung", entry.further);
+        addLine("Menge", entry.amount);
+        addLine("Stuhlkontrolle", entry.control);
+        addLine("Notizen", entry.notes);
+
+        html += `
+            <button class="secondary" onclick="editStoolEntry(${entry.id})">
+                Eintrag bearbeiten
+            </button>
+            <button class="delete" onclick="deleteStoolEntry(${entry.id})">
+                Eintrag löschen
             </button>
         `;
 
+        card.innerHTML = html;
         container.appendChild(card);
     });
 }
@@ -1092,12 +3709,12 @@ function editStoolEntry(id) {
     document.getElementById("stoolEndTime").value = entry.endTime || "";
     document.getElementById("stoolCount").value = entry.count || "1";
     document.getElementById("stoolFirst").value = entry.first || "";
-    Array.from(document.getElementById("stoolFirstFeatures").options).forEach(option => {
-    option.selected = (entry.firstFeatures || []).includes(option.value);
+document.querySelectorAll(".stool-first-feature").forEach(checkbox => {
+    checkbox.checked = (entry.firstFeatures || []).includes(checkbox.value);
 });
     document.getElementById("stoolSecond").value = entry.second || "";
-    Array.from(document.getElementById("stoolSecondFeatures").options).forEach(option => {
-    option.selected = (entry.secondFeatures || []).includes(option.value);
+document.querySelectorAll(".stool-second-feature").forEach(checkbox => {
+    checkbox.checked = (entry.secondFeatures || []).includes(checkbox.value);
 });
     document.getElementById("stoolFurther").value = entry.further || "";
     document.getElementById("stoolAmount").value = entry.amount || "";
