@@ -308,6 +308,25 @@ button.saved-toggle {
 .saved-year-group .entry { margin:8px 0; }
 
 .custom-stat-filter{padding:10px 0;border-bottom:1px solid #e1e9e7}.custom-stat-filter:last-child{border-bottom:0}#customStatsResult .grid .card{margin:0;text-align:center}#customStatsResult h3{margin-top:18px}
+
+/* Einheitliche Eingabefeld-Geometrie in allen Modulen */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+main select, main textarea {
+  box-sizing:border-box; width:100%; max-width:100%; min-height:44px;
+}
+main textarea { min-height:88px; }
+.stool-section-details, .symptom-category, .analbereich-group { width:100%; box-sizing:border-box; }
+#diary .card details:has(#diaryAbdominalPain) { border:2px solid #5b8f89; background:#f1f7f5; border-radius:12px; padding:14px; }
+#diary .card details:has(#diaryAbdominalPain) > summary { font-weight:800; font-size:1.04rem; color:#205e60; padding:5px 0; }
+
+
+/* Einheitliche Darstellung gespeicherter Einträge */
+.saved-year-group{margin:10px 0!important;padding:10px 12px!important;border:1px solid var(--border-color,#dce5e3);border-radius:12px}
+.saved-year-group>summary{font-size:1.02rem;font-weight:700;cursor:pointer;padding:4px 2px}
+.saved-month-details{margin:8px 0;padding:8px 10px;border:1px solid var(--border-color,#e1e8e6);border-radius:9px;background:var(--surface-secondary,rgba(120,140,135,.05))}
+.saved-month-details>summary{cursor:pointer;font-weight:600;padding:3px 1px}
+.saved-entry-date{font-size:.84rem;font-weight:700;color:var(--text-secondary,#52656a);margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid var(--border-color,#e1e8e6)}
+
 </style>
 <style id="crohnicals-lab-pdf-styles">
 .lab-pdf-preview{margin-top:12px;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px}
@@ -339,6 +358,7 @@ button.saved-toggle {
     <h1>Crohnicals</h1>
     <p>Mein persönliches Gesundheitstagebuch</p>
 </header>
+<div id="crohnicalsAnomalyNotice" class="hidden" role="status" style="margin:10px auto;max-width:980px;padding:12px;border-radius:10px;background:#fff3d8;color:#654a16"></div>
 
 <main>
 <section id="home">
@@ -353,10 +373,6 @@ button.saved-toggle {
 
     <button class="tile" onclick="showPage('stool')">
         <span>🚽</span>Stuhlprotokoll
-    </button>
-
-    <button class="tile" onclick="showPage('customStats')">
-        <span>📊</span>Meine Auswertungen
     </button>
 
     <button class="tile" onclick="showPage('nutrition')">
@@ -415,13 +431,17 @@ button.saved-toggle {
     </div>
 </div>
 
-<div class="card" style="margin-top:18px;">
-    <h3>Datensicherung</h3>
-    <p class="small">Sicherungen enthalten auch gespeicherte Fotos und PDFs und können deshalb sehr groß werden. Persönliche Gesundheitsdaten gehören nicht in das öffentliche GitHub-Repository. Bewahre Sicherungen an einem geschützten Ort auf.</p>
+<div class="card" style="margin-top:18px;" id="crohnicalsBackupPanel">
+    <h3>Datensicherung &amp; App-Schutz</h3>
+    <p class="small">Deine Gesundheitsdaten liegen lokal auf diesem Gerät. Sie werden nicht automatisch durch GitHub gesichert. Erstelle mindestens einmal pro Woche eine verschlüsselte Sicherung und bewahre sie zusätzlich an einem zweiten geschützten Ort auf.</p>
+    <div id="crohnicalsBackupReminder" class="card" role="status" aria-live="polite" style="margin:10px 0;padding:12px;background:#fff3d8;color:#654a16;">
+      Sicherungsstatus wird geprüft …
+    </div>
     <button class="primary" onclick="exportBackup()">💾 Normale JSON-Sicherung</button>
     <button class="primary" onclick="exportEncryptedBackup()">🔒 Verschlüsselte Sicherung</button>
     <button class="secondary" onclick="importBackup()">📂 Sicherung wiederherstellen</button>
-    <p class="small">Verschlüsselte Sicherungen werden mit AES-256-GCM geschützt. Das Passwort wird nicht gespeichert. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p>
+    <button class="secondary" onclick="showCrohnicalsUpdateSafety()">🛡️ Vor einem Update beachten</button>
+    <p class="small">Verschlüsselte Sicherungen werden mit AES-256-GCM geschützt. Das Passwort wird nicht gespeichert. Ohne Passwort ist eine Wiederherstellung nicht möglich. Bewahre das Passwort getrennt von der Sicherungsdatei auf.</p>
     <input type="file" id="backupFile" accept=".json,.enc,application/json" style="display:none" onchange="restoreBackup(event)">
 </div>
 </div>
@@ -444,42 +464,13 @@ button.saved-toggle {
                         <label><input type="checkbox" class="symptom-option" value="Bauchschmerzen"> Sonstige Bauchschmerzen</label>
                         <label><input type="checkbox" class="symptom-option" value="Blähungen"> Blähungen</label>
                         <label><input type="checkbox" class="symptom-option" value="Übelkeit"> Übelkeit</label>
+                        <label><input type="checkbox" class="symptom-option" value="Brechreiz"> Brechreiz</label>
+                        <label><input type="checkbox" class="symptom-option" value="Erbrechen"> Erbrechen</label>
                         <label><input type="checkbox" class="symptom-option" value="Durchfall"> Durchfall</label>
                     </div>
-                </details>
-                <details class="symptom-category">
-                    <summary>Gelenke, Muskeln & Sehnen</summary>
-                    <div class="choice-checkbox-grid">
-                        <label><input type="checkbox" class="symptom-option" value="Gelenkschmerzen"> Gelenkschmerzen</label>
-                        <label><input type="checkbox" class="symptom-option" value="Muskelschmerzen"> Muskelschmerzen</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehnenbeschwerden"> Sehnenbeschwerden</label>
-                    </div>
-                </details>
-                <details class="symptom-category">
-                    <summary>Kopf, Augen & Sinne</summary>
-                    <div class="choice-checkbox-grid">
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Blitze)"> Sehstörung (Blitze)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (verschwommen)"> Sehstörung (verschwommen)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (dunkle Flecken)"> Sehstörung (dunkle Flecken)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Flimmern)"> Sehstörung (Flimmern)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen"> Kopfschmerzen</label>
-                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen extrem"> Kopfschmerzen extrem</label>
-                        <label><input type="checkbox" class="symptom-option" value="Schwindel"> Schwindel</label>
-                    </div>
-                </details>
-                <details class="symptom-category">
-                    <summary>Allgemein & Sonstige Beschwerden</summary>
-                    <div class="choice-checkbox-grid">
-                        <label><input type="checkbox" class="symptom-option" value="Belegte Stimme – sehr heiser"> Belegte Stimme – sehr heiser</label>
-                        <label><input type="checkbox" class="symptom-option" value="Müdigkeit / Erschöpfung"> Müdigkeit / Erschöpfung</label>
-                        <label><input type="checkbox" class="symptom-option" value="Herzklopfen"> Herzklopfen</label>
-                        <label><input type="checkbox" class="symptom-option" value="Andere"> Andere Beschwerde</label>
-                    </div>
-                </details>
-            </div>
-            <p id="symptomMultiHelp" class="small">Öffne die passende Kategorie und setze bei einer oder mehreren Beschwerden einen Haken. Bei mehreren Beschwerden werden getrennte Einträge gespeichert.</p>
-            <details id="analbereichGroup" class="analbereich-group">
-                <summary>Analbereich – zusätzliche Beschwerden</summary>
+                
+<details id="analbereichGroup" class="analbereich-group card">
+                <summary>Analbereich – Beschwerden auswählen</summary>
                 <div class="analbereich-options">
                     <label><input type="checkbox" class="analbereich-option" value="Analbereich-Juckreiz"> Juckreiz</label>
                     <label><input type="checkbox" class="analbereich-option" value="Analbereich-Brennen"> Brennen</label>
@@ -492,92 +483,15 @@ button.saved-toggle {
                     <label><input type="checkbox" class="analbereich-option" value="Analbereich-generelle Schmerzen"> Generelle Schmerzen</label>
                 </div>
             </details>
-
-            <label for="customSymptom">Andere Beschwerde (falls ausgewählt)</label>
-            <input id="customSymptom" placeholder="Beschwerde beschreiben">
-
-            <label for="date">Datum</label>
-            <input type="date" id="date" required>
-
-            <label for="time">Uhrzeit</label>
-            <input type="time" id="time" required>
-
-<label for="painType">Wie fühlt sich der Schmerz an?</label>
-<select id="painType">
-    <option value="">Keine Angabe</option>
-    <option>Druckschmerz</option>
-    <option>Stechend</option>
-    <option>Ziehend</option>
-    <option>Brennend</option>
-    <option>Dumpf</option>
-    <option>Krampfartig</option>
-    <option>Pochen</option>
-    <option>Pochend</option>
-    <option>Wund / gereizt</option>
-    <option>Schwer zu beschreiben</option>
-    <option>Andere Art</option>
-</select>
-
-            <label for="severity">Wie stark ist die Beschwerde? (0–10)</label>
-            <input type="range" id="severity" min="0" max="10" value="5">
-            <div>Stärke: <span id="severityNumber">5</span> / 10</div>
-
-            <label for="duration">Wie lange dauert sie ungefähr?</label>
-            <select id="duration">
-                <option value="Wenige Minuten">Wenige Minuten</option>
-                <option value="Etwa 30 Minuten">Etwa 30 Minuten</option>
-                <option value="1–2 Stunden">1–2 Stunden</option>
-                <option value="Mehrere Stunden">Mehrere Stunden</option>
-                <option value="Den ganzen Tag">Den ganzen Tag</option>
-                <option value="Kommt und geht">Kommt und geht</option>
-                <option value="Unbekannt">Weiß ich nicht</option>
-            </select>
-
-            <label for="course">Wie verläuft die Beschwerde?</label>
-            <select id="course">
-                <option value="Kommt und geht">Kommt und geht</option>
-                <option value="Gleichbleibend">Gleichbleibend</option>
-                <option value="Wird stärker">Wird stärker</option>
-                <option value="Wird schwächer">Wird schwächer</option>
-                <option value="Plötzlich aufgetreten">Plötzlich aufgetreten</option>
-            </select>
-
-
-<label for="location">Körperstelle</label>
-<select id="location">
-    <option value="">Bitte auswählen</option>
-    <option>Bauch rechts</option>
-    <option>Bauch links</option>
-    <option>Analbereich</option>
-    <option>Kopf</option>
-    <option>Schulter</option>
-    <option>Oberarm</option>
-    <option>Ellbogen</option>
-    <option>Unterarm</option>
-    <option>Handgelenk</option>
-    <option>Hand</option>
-    <option>Finger</option>
-    <option>Hüfte</option>
-    <option>Oberschenkel</option>
-    <option>Knie</option>
-    <option>Unterschenkel</option>
-    <option>Sprunggelenk</option>
-    <option>Fuß</option>
-    <option>Achillessehne</option>
-    <option>Rücken</option>
-    <option>Andere Körperstelle</option>
-</select>
-
-<label for="side">Welche Seite?</label>
-<select id="side">
-    <option value="">Keine Angabe</option>
-    <option>Links</option>
-    <option>Rechts</option>
-    <option>Beidseitig</option>
-    <option>Nicht zutreffend</option>
-</select>
-
-<details id="jointMuscleDetails" class="symptom-category">
+</details>
+                <details class="symptom-category">
+                    <summary>Gelenke, Muskeln & Sehnen</summary>
+                    <div class="choice-checkbox-grid">
+                        <label><input type="checkbox" class="symptom-option" value="Gelenkschmerzen"> Gelenkschmerzen</label>
+                        <label><input type="checkbox" class="symptom-option" value="Muskelschmerzen"> Muskelschmerzen</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehnenbeschwerden"> Sehnenbeschwerden</label>
+                    </div>
+                    <details id="jointMuscleDetails" class="symptom-category">
     <summary>Gelenke, Muskeln & Sehnen – genauere Angaben für die Auswertung</summary>
     <p class="small">Diese Angaben helfen, wiederkehrende Stellen und Begleiterscheinungen später gezielt auszuwerten.</p>
 
@@ -654,6 +568,126 @@ button.saved-toggle {
         <option>Bleibt an derselben Stelle</option>
     </select>
 </details>
+                </details>
+                <details class="symptom-category">
+                    <summary>Kopf, Augen & Sinne</summary>
+                    <div class="choice-checkbox-grid">
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Blitze)"> Sehstörung (Blitze)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (verschwommen)"> Sehstörung (verschwommen)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (dunkle Flecken)"> Sehstörung (dunkle Flecken)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Flimmern)"> Sehstörung (Flimmern)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Augendruck"> Augendruck</label>
+                        <label><input type="checkbox" class="symptom-option" value="Augendruck sehr hoch"> Augendruck sehr hoch</label>
+                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen"> Kopfschmerzen</label>
+                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen extrem"> Kopfschmerzen extrem</label>
+                        <label><input type="checkbox" class="symptom-option" value="Schwindel"> Schwindel</label>
+                    </div>
+                </details>
+                <details class="symptom-category">
+                    <summary>Allgemein & Sonstige Beschwerden</summary>
+                    <div class="choice-checkbox-grid">
+                        <label><input type="checkbox" class="symptom-option" value="Belegte Stimme – sehr heiser"> Belegte Stimme – sehr heiser</label>
+                        <label><input type="checkbox" class="symptom-option" value="Unwohlsein"> Unwohlsein</label>
+                        <label><input type="checkbox" class="symptom-option" value="Müdigkeit / Erschöpfung"> Müdigkeit / Erschöpfung</label>
+                        <label><input type="checkbox" class="symptom-option" value="Herzklopfen"> Herzklopfen</label>
+                        <label><input type="checkbox" class="symptom-option" value="Andere"> Andere Beschwerde</label>
+                    </div>
+                </details>
+            </div>
+            <p id="symptomMultiHelp" class="small">Wähle mehrere Beschwerden aus. Die folgenden Detailangaben werden nur der ausgewählten Hauptbeschwerde zugeordnet.</p>
+            <div class="card" style="border-left:4px solid #5b8f89;margin:12px 0;">
+              <label for="symptomPrimaryChoice"><strong>Hauptbeschwerde – erhält die folgenden Zusatzangaben</strong></label>
+              <select id="symptomPrimaryChoice"><option value="">Zuerst Beschwerden auswählen</option></select>
+              <p class="small">Alle weiteren ausgewählten Beschwerden werden separat und ohne diese Zusatzangaben gespeichert. Du kannst sie später einzeln bearbeiten.</p>
+            </div>
+            
+
+            <label for="customSymptom">Andere Beschwerde (falls ausgewählt)</label>
+            <input id="customSymptom" placeholder="Beschwerde beschreiben">
+
+            <label for="date">Datum</label>
+            <input type="date" id="date" required>
+
+            <label for="time">Uhrzeit</label>
+            <input type="time" id="time" required>
+
+<label for="location">Körperstelle</label>
+<select id="location">
+    <option value="">Bitte auswählen</option>
+    <option>Bauch rechts</option>
+    <option>Bauch links</option>
+    <option>Analbereich</option>
+    <option>Kopf</option>
+    <option>Schulter</option>
+    <option>Oberarm</option>
+    <option>Ellbogen</option>
+    <option>Unterarm</option>
+    <option>Handgelenk</option>
+    <option>Hand</option>
+    <option>Finger</option>
+    <option>Hüfte</option>
+    <option>Oberschenkel</option>
+    <option>Knie</option>
+    <option>Unterschenkel</option>
+    <option>Sprunggelenk</option>
+    <option>Fuß</option>
+    <option>Achillessehne</option>
+    <option>Rücken</option>
+    <option>Andere Körperstelle</option>
+</select>
+
+<label for="side">Welche Seite?</label>
+<select id="side">
+    <option value="">Keine Angabe</option>
+    <option>Links</option>
+    <option>Rechts</option>
+    <option>Beidseitig</option>
+    <option>Nicht zutreffend</option>
+</select>
+
+
+<label for="painType">Wie fühlt sich der Schmerz an?</label>
+<select id="painType">
+    <option value="">Keine Angabe</option>
+    <option>Druckschmerz</option>
+    <option>Stechend</option>
+    <option>Ziehend</option>
+    <option>Brennend</option>
+    <option>Dumpf</option>
+    <option>Krampfartig</option>
+    <option>Pochen</option>
+    <option>Pochend</option>
+    <option>Wund / gereizt</option>
+    <option>Schwer zu beschreiben</option>
+    <option>Andere Art</option>
+</select>
+
+            <label for="severity">Wie stark ist die Beschwerde? (0–10)</label>
+            <input type="range" id="severity" min="0" max="10" value="5">
+            <div>Stärke: <span id="severityNumber">5</span> / 10</div>
+
+            <label for="duration">Wie lange dauert sie ungefähr?</label>
+            <select id="duration">
+                <option value="Wenige Minuten">Wenige Minuten</option>
+                <option value="Etwa 30 Minuten">Etwa 30 Minuten</option>
+                <option value="1–2 Stunden">1–2 Stunden</option>
+                <option value="Mehrere Stunden">Mehrere Stunden</option>
+                <option value="Den ganzen Tag">Den ganzen Tag</option>
+                <option value="Kommt und geht">Kommt und geht</option>
+                <option value="Unbekannt">Weiß ich nicht</option>
+            </select>
+
+            <label for="course">Wie verläuft die Beschwerde?</label>
+            <select id="course">
+                <option value="Kommt und geht">Kommt und geht</option>
+                <option value="Gleichbleibend">Gleichbleibend</option>
+                <option value="Wird stärker">Wird stärker</option>
+                <option value="Wird schwächer">Wird schwächer</option>
+                <option value="Plötzlich aufgetreten">Plötzlich aufgetreten</option>
+            </select>
+
+
+
 
 <label for="customLocation">Weitere Beschreibung (optional)</label>
 <input id="customLocation" placeholder="Genauere Stelle beschreiben">
@@ -939,6 +973,14 @@ button.saved-toggle {
         <label for="stoolCount">Anzahl der Stuhlentleerungen</label>
         <input type="number" id="stoolCount" value="1" min="1">
 
+        <label for="stoolAmount">Menge</label>
+        <select id="stoolAmount">
+            <option value="">Keine Angabe</option>
+            <option>Gering</option>
+            <option>Mittel</option>
+            <option>Viel</option>
+        </select>
+
 <details class="stool-section-details">
     <summary><strong>Freitext – weitere Beschreibung (optional)</strong></summary>
     <div style="padding-top: 12px;">
@@ -991,17 +1033,7 @@ button.saved-toggle {
     </div>
 </details>
 
-        <label for="stoolAmount">Menge</label>
-        <select id="stoolAmount">
-            <option value="">Keine Angabe</option>
-            <option>Gering</option>
-            <option>Mittel</option>
-            <option>Viel</option>
-        </select>
 
-        <label for="stoolNotes">Weitere Beobachtungen</label>
-        <textarea id="stoolNotes"
-            placeholder="Zum Beispiel Geruch, Besonderheiten oder Auffälligkeiten"></textarea>
 
         <button class="primary" type="button" onclick="saveStoolEntry()">
             Stuhlgang speichern
@@ -1116,35 +1148,6 @@ button.saved-toggle {
 </details>
 </section>
 
-<section id="customStats" class="hidden">
-  <button class="secondary back" onclick="showPage('home')">← Zur Startseite</button>
-  <div class="card">
-    <h2>📊 Meine Auswertungen</h2>
-    <p class="small">Stelle eigene Auswertungen aus deinen gespeicherten Einträgen zusammen. Mehrere Bedingungen werden miteinander verknüpft (UND). Die Auswertung läuft lokal auf diesem Gerät.</p>
-    <label for="customStatsArea">Datenbereich</label>
-    <select id="customStatsArea" onchange="updateCustomStatsFields()">
-      <option value="stool">Stuhlprotokoll</option>
-      <option value="symptoms">Beschwerden</option>
-      <option value="nutrition">Ernährung</option>
-      <option value="diary">Tagesprotokoll</option><option value="weight">Gewicht</option>
-    </select>
-    <div id="customStatsFilters" class="card" style="background:#f7faf9;margin-top:12px;">
-      <strong>Filterbedingungen</strong>
-      <p class="small">Du kannst bis zu drei Merkmale kombinieren. Die Werte werden als Teiltext gesucht, sofern nicht anders angegeben.</p>
-      <div class="custom-stat-filter"><label for="customStatsField1">Merkmal 1</label><select id="customStatsField1"></select><label for="customStatsValue1">Gesuchter Wert</label><input id="customStatsValue1" placeholder="z. B. Dranghaft auszuscheiden"></div>
-      <div class="custom-stat-filter"><label for="customStatsField2">Merkmal 2 (optional)</label><select id="customStatsField2"><option value="">Nicht verwenden</option></select><label for="customStatsValue2">Gesuchter Wert</label><input id="customStatsValue2" placeholder="z. B. 7.2" /></div>
-      <div class="custom-stat-filter"><label for="customStatsField3">Merkmal 3 (optional)</label><select id="customStatsField3"><option value="">Nicht verwenden</option></select><label for="customStatsValue3">Gesuchter Wert</label><input id="customStatsValue3" placeholder="z. B. Blutbeimengung" /></div>
-    </div>
-    <label for="customStatsPeriod">Zeitraum</label>
-    <select id="customStatsPeriod"><option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option><option value="180">Letzte 6 Monate</option><option value="365">Letzte 12 Monate</option><option value="all">Gesamter Zeitraum</option><option value="custom">Eigener Zeitraum</option></select>
-    <div id="customStatsCustomDates" class="hidden"><label for="customStatsFrom">Von</label><input type="date" id="customStatsFrom"><label for="customStatsTo">Bis</label><input type="date" id="customStatsTo"></div>
-    <label for="customStatsGroup">Gruppierung</label>
-    <select id="customStatsGroup"><option value="day">Nach Tag</option><option value="week">Nach Woche</option><option value="month" selected>Nach Monat</option><option value="year">Nach Jahr</option></select>
-    <button class="primary" type="button" onclick="runCustomStats()">Auswertung erstellen</button>
-    <div id="customStatsResult" aria-live="polite" style="margin-top:16px;"><p class="small">Wähle deine Kriterien und starte die Auswertung.</p></div>
-  </div>
-</section>
-
 <section id="otherPage" class="hidden">
     <button class="secondary back" onclick="showPage('home')">← Zur Startseite</button>
     <div class="card">
@@ -1191,7 +1194,19 @@ button.saved-toggle {
             <summary><strong>⌚ RingConn – Gesundheitsdaten</strong></summary>
             <h3>RingConn-Daten importieren</h3>
         <div class="card">
-            <p class="small">Auf dem iPhone: Health-App öffnen → Profilbild antippen → „Alle Gesundheitsdaten exportieren“. Apple erstellt eine ZIP-Datei. Diese in der Dateien-App entpacken und anschließend die darin enthaltene „export.xml“ hier auswählen. Crohnicals liest nur die unten ausgewählten medizinisch relevanten Messwerte. Es werden nur Daten importiert, die RingConn tatsächlich an Apple Health übermittelt hat.</p>
+            <p><strong>Direktimport aus RingConn (empfohlen)</strong></p>
+            <p class="small">Wähle die drei CSV-Dateien aus dem RingConn-Export aus. Crohnicals übernimmt Activity, Sleep und Vital Signs direkt als RingConn-Daten. Bereits gespeicherte Tageswerte werden aktualisiert statt ein zweites Mal addiert. Andere Messwerte und manuelle Einträge bleiben erhalten.</p>
+            <label for="ringConnActivityCsv">Activity.csv</label>
+            <input type="file" id="ringConnActivityCsv" accept=".csv,text/csv">
+            <label for="ringConnSleepCsv">Sleep.csv</label>
+            <input type="file" id="ringConnSleepCsv" accept=".csv,text/csv">
+            <label for="ringConnVitalsCsv">Vital Signs.csv</label>
+            <input type="file" id="ringConnVitalsCsv" accept=".csv,text/csv">
+            <button type="button" class="primary" onclick="importRingConnCSVs()">Drei RingConn-CSV-Dateien importieren</button>
+            <div id="ringConnCsvStatus" class="small" aria-live="polite"></div>
+            <hr>
+            <p><strong>Alternativ: Apple-Health-Export</strong></p>
+            <p class="small">Der Apple-Health-Export kann weiterhin ergänzend importiert werden. Dabei werden nur Messungen mit RingConn als Quelle übernommen.</p>
             <label for="healthXmlFile">RingConn-Exportdatei (export.xml)</label>
             <input type="file" id="healthXmlFile" accept=".xml,text/xml,application/xml">
             <p><strong>Welche Messwerte sollen importiert werden?</strong></p>
@@ -1379,6 +1394,7 @@ button.saved-toggle {
     <label for="nutritionTime">Uhrzeit</label>
     <input type="time" id="nutritionTime">
 
+    <div class="card" style="border-left:4px solid #6b9b8e;margin-top:12px;"><h4>🍽️ Essen</h4>
     <label for="nutritionMeal">Mahlzeit</label>
     <select id="nutritionMeal">
         <option value="">Bitte auswählen</option>
@@ -1399,8 +1415,10 @@ button.saved-toggle {
     <textarea id="nutritionFoods" rows="3"
         placeholder="z. B. Nudeln, Tomaten, Parmesan"></textarea>
 
-    <label for="nutritionAmount">Menge (optional)</label>
-
+    <label for="nutritionAmount">Portionsgröße</label>
+    <input type="text" id="nutritionAmount" placeholder="z. B. normale Portion">
+    </div>
+    <div class="card" style="border-left:4px solid #6b8da8;margin-top:12px;"><h4>🥤 Getränke</h4>
 <label for="nutritionDrink">Getränkeart (optional)</label>
 <select id="nutritionDrink">
     <option value="">Kein Getränk / nicht angegeben</option>
@@ -1435,12 +1453,10 @@ button.saved-toggle {
            min="1" step="1" placeholder="z. B. 350">
 </div>
 
-    <input type="text" id="nutritionAmount"
-        placeholder="z. B. normale Portion">
-
     <label for="nutritionPreparation">Zubereitung (optional)</label>
     <input type="text" id="nutritionPreparation"
         placeholder="z. B. gekocht, gebraten, roh">
+    </div>
 
     <h3>Verträglichkeit</h3>
 
@@ -1867,6 +1883,71 @@ button.saved-toggle {
     </div>
 </details>
 
+<details class="card stool-secondary-tools" id="medicalChronicleCustomStats" style="margin-top:14px;">
+  <summary><strong>📊 MEINE AUSWERTUNGEN</strong></summary>
+  <div style="margin-top:14px;">
+
+    <h2>📊 Meine Auswertungen</h2>
+    <p class="small">Stelle eigene Auswertungen aus deinen gespeicherten Einträgen zusammen. Mehrere Bedingungen werden miteinander verknüpft (UND). Die Auswertung läuft lokal auf diesem Gerät.</p>
+    <label for="customStatsArea">Datenbereich</label>
+    <select id="customStatsArea" onchange="updateCustomStatsFields()">
+      <option value="stool">Stuhlprotokoll</option>
+      <option value="symptoms">Beschwerden</option>
+      <option value="nutrition">Ernährung</option>
+      <option value="diary">Tagesprotokoll</option><option value="weight">Gewicht</option>
+    </select>
+    <div id="customStatsFilters" class="card" style="background:#f7faf9;margin-top:12px;">
+      <strong>Filterbedingungen</strong>
+      <p class="small">Du kannst bis zu drei Merkmale kombinieren. Die Werte werden als Teiltext gesucht, sofern nicht anders angegeben.</p>
+      <div class="custom-stat-filter"><label for="customStatsField1">Merkmal 1</label><select id="customStatsField1"></select><label for="customStatsValue1">Gesuchter Wert</label><input id="customStatsValue1" placeholder="z. B. Dranghaft auszuscheiden"></div>
+      <div class="custom-stat-filter"><label for="customStatsField2">Merkmal 2 (optional)</label><select id="customStatsField2"><option value="">Nicht verwenden</option></select><label for="customStatsValue2">Gesuchter Wert</label><input id="customStatsValue2" placeholder="z. B. 7.2" /></div>
+      <div class="custom-stat-filter"><label for="customStatsField3">Merkmal 3 (optional)</label><select id="customStatsField3"><option value="">Nicht verwenden</option></select><label for="customStatsValue3">Gesuchter Wert</label><input id="customStatsValue3" placeholder="z. B. Blutbeimengung" /></div>
+    </div>
+    <label for="customStatsPeriod">Zeitraum</label>
+    <select id="customStatsPeriod"><option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option><option value="180">Letzte 6 Monate</option><option value="365">Letzte 12 Monate</option><option value="all">Gesamter Zeitraum</option><option value="custom">Eigener Zeitraum</option></select>
+    <div id="customStatsCustomDates" class="hidden"><label for="customStatsFrom">Von</label><input type="date" id="customStatsFrom"><label for="customStatsTo">Bis</label><input type="date" id="customStatsTo"></div>
+    <label for="customStatsGroup">Gruppierung</label>
+    <select id="customStatsGroup"><option value="day">Nach Tag</option><option value="week">Nach Woche</option><option value="month" selected>Nach Monat</option><option value="year">Nach Jahr</option></select>
+    <button class="primary" type="button" onclick="runCustomStats()">Auswertung erstellen</button>
+    <div id="customStatsResult" aria-live="polite" style="margin-top:16px;"><p class="small">Wähle deine Kriterien und starte die Auswertung.</p></div>
+    <div class="card" style="margin-top:18px;border-left:4px solid #5b8f89;">
+      <h3>Vergleich: Bristol-Typen nach Tagesart</h3>
+      <p class="small">Vergleicht die erste Bristol-Angabe pro Stuhlprotokoll mit der im Tagesprotokoll gespeicherten Tagesart.</p>
+      <label for="bristolComparePeriod">Zeitraum</label>
+      <select id="bristolComparePeriod"><option value="30">Letzte 30 Tage</option><option value="90" selected>Letzte 90 Tage</option><option value="180">Letzte 6 Monate</option><option value="365">Letzte 12 Monate</option><option value="all">Gesamter Zeitraum</option></select>
+      <button type="button" class="primary" onclick="runBristolDayTypeComparison()">Tagesarten vergleichen</button>
+      <div id="bristolDayTypeChart" aria-live="polite"><p class="small">Noch keine Auswertung gestartet.</p></div>
+    </div>
+  
+  </div>
+</details>
+
+<details class="card stool-secondary-tools" id="medicalChronicleFeedback" style="margin-top:14px;">
+  <summary><strong>📝 TESTNOTIZEN & VERBESSERUNGSVORSCHLÄGE</strong></summary>
+  <div style="margin-top:14px;">
+    <p class="small">Sammle hier während deiner Tests Hinweise zu einzelnen Bereichen oder Feldern. Die Notizen bleiben lokal auf diesem Gerät und werden nicht mit medizinischen Einträgen vermischt.</p>
+    <label for="crohnicalsFeedbackArea">Bereich</label>
+    <select id="crohnicalsFeedbackArea"><option>Stuhlprotokoll</option><option>Laborwerte</option><option>Ernährung</option><option>Beschwerden</option><option>Tagesprotokoll</option><option>Meine Auswertungen</option><option>Auffällige Zusammenhänge</option><option>Medizinische Chronik</option><option>Allgemein / Sonstiges</option></select>
+    <label for="crohnicalsFeedbackField">Konkretes Feld / Stelle (optional)</label>
+    <input id="crohnicalsFeedbackField" type="text" placeholder="z. B. Menge, Bristol-Auswahl, Freitext …">
+    <label for="crohnicalsFeedbackText">Anmerkung / gewünschte Verbesserung</label>
+    <textarea id="crohnicalsFeedbackText" rows="4" placeholder="Was ist aufgefallen? Was soll anders sein?"></textarea>
+    <button type="button" class="primary" onclick="addCrohnicalsFeedbackNote()">Anmerkung speichern</button>
+    <div id="crohnicalsFeedbackList" aria-live="polite" style="margin-top:14px;"><p class="small">Noch keine Testnotizen gespeichert.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="primary" onclick="copyCrohnicalsFeedbackNotes()">Alle Anmerkungen kopieren</button><button type="button" onclick="clearCrohnicalsFeedbackNotes()">Alle Notizen löschen</button></div>
+    <p id="crohnicalsFeedbackStatus" class="small" aria-live="polite"></p>
+  </div>
+</details>
+
+<details class="card stool-secondary-tools" id="medicalChronicleAnomalies" style="margin-top:14px;">
+  <summary><strong>🔎 AUFFÄLLIGE ZUSAMMENHÄNGE</strong></summary>
+  <div style="margin-top:14px;">
+    <p class="small">Crohnicals prüft beim Öffnen und zusätzlich wöchentlich die lokal vorhandenen Daten auf statistische Muster. Ergebnisse sind Beobachtungen, keine medizinischen Schlussfolgerungen.</p>
+    <div id="crohnicalsAnomalyStatus" class="card" aria-live="polite"><p class="small">Die erste Prüfung startet beim Öffnen der App.</p></div>
+    <button type="button" class="primary" onclick="runCrohnicalsAnomalyCheck(true)">Jetzt prüfen</button>
+  </div>
+</details>
+
 </div><!-- /medicalChroniclePanels -->
 
 <div id="vaccinationsContainer" class="hidden">
@@ -1899,7 +1980,13 @@ button.saved-toggle {
     <div class="card"><button type="button" class="primary saved-toggle" onclick="toggleVaccineEntries()">Gespeicherte Impfungen anzeigen / ausblenden</button><div id="vaccineEntries" class="hidden"></div></div>
 </div>
 
-<details class="card" id="labPdfImport" style="margin-bottom:14px;">
+
+
+<div id="labsContainer" class="hidden">
+
+    <h3>Meine Laborwerte</h3>
+
+    <details class="card" id="labPdfImport" style="margin-bottom:14px;">
         <summary style="cursor:pointer;font-weight:600;">📄 Laborbefund aus PDF übernehmen</summary>
         <p class="small">Wähle einen textbasierten PDF-Laborbefund aus. Crohnicals liest den Text lokal im Browser aus und versucht, bekannte Laborwerte zu erkennen. Du prüfst und korrigierst alle Werte vor dem Speichern. Das PDF selbst wird nicht dauerhaft gespeichert.</p>
         <label for="labPdfFile">PDF-Laborbefund auswählen</label>
@@ -1910,17 +1997,21 @@ button.saved-toggle {
             <p><strong>Erkannte Werte bitte kontrollieren:</strong></p>
             <p class="small">Nicht erkannte Werte kannst du anschließend manuell ergänzen. Referenzbereiche werden nur übernommen, wenn sie eindeutig erkannt werden.</p>
             <div id="labPdfImportControls">
-                <button type="button" class="secondary" onclick="showLabPdfRows('flagged')">Nur auffällige</button>
-                <button type="button" class="secondary" onclick="showLabPdfRows('unknown')">Unklare Werte anzeigen</button>
-                <button type="button" class="secondary" onclick="showLabPdfRows('all')">Alle Werte anzeigen</button>
+                <p id="labPdfImportCount" class="small" aria-live="polite"></p>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">
+                    <button type="button" class="secondary" onclick="showLabPdfRows('unknown')">Unklare Werte prüfen</button>
+                    <button type="button" class="secondary" onclick="showLabPdfRows('flagged')">Auffällige Werte anzeigen</button>
+                    <button type="button" class="secondary" onclick="showLabPdfRows('all')">Alle Werte anzeigen</button>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">
+                    <button type="button" class="primary" onclick="selectLabPdfRows('priority')">Unklare + auffällige übernehmen</button>
+                    <button type="button" class="secondary" onclick="selectLabPdfRows('all')">Alle Werte übernehmen</button>
+                    <button type="button" class="secondary" onclick="selectLabPdfRows('none')">Auswahl aufheben</button>
+                </div>
             </div>
             <button type="button" class="secondary" onclick="clearLabPdfPreview()">Vorschau verwerfen</button>
         </div>
     </details>
-
-<div id="labsContainer" class="hidden">
-
-    <h3>Meine Laborwerte</h3>
 
     <div class="card">
         <h4>Neuen Laborbefund sammeln</h4>
@@ -2028,6 +2119,8 @@ button.saved-toggle {
 </footer>
 
 <script>
+let labPdfJsPromise = null;
+let labPdfSelectionMode = false;
 const storageKey = "crohnicals_symptoms_v1";
 let entries = [];
 let editingSymptomId = null;
@@ -3331,17 +3424,69 @@ async function generateAppointmentReport() {
     const urgencyCount = recentStool.filter(entry => ["Starker, plötzlicher Stuhldrang","Knapp rechtzeitig geschafft"].includes(entry.control)).length;
     const lossCount = recentStool.filter(entry => ["Nicht rechtzeitig geschafft","Vollständiger Kontrollverlust"].includes(entry.control)).length;
 
+    // Laborbericht: nur Parameter zeigen, die in BEIDEN letzten Befunden
+    // numerisch außerhalb ihres jeweils hinterlegten Referenzbereichs liegen.
+    const datedLabBatches = [...labEntries]
+        .filter(batch => batch.date && Array.isArray(batch.values))
+        .sort((a,b) => (b.date || "").localeCompare(a.date || ""));
+    const latestTwoLabDates = [...new Set(datedLabBatches.map(batch => batch.date))].slice(0,2);
+    const isOutsideReference = item => {
+        const value = Number(String(item.value).replace(",", "."));
+        if (!Number.isFinite(value)) return false;
+        const low = item.referenceLow;
+        const high = item.referenceHigh;
+        return (low !== null && low !== undefined && low !== "" && Number.isFinite(Number(low)) && value < Number(low)) ||
+               (high !== null && high !== undefined && high !== "" && Number.isFinite(Number(high)) && value > Number(high));
+    };
+    const byNameAndDate = {};
+    datedLabBatches.forEach(batch => {
+        (batch.values || []).forEach(value => {
+            if (!value.name) return;
+            (byNameAndDate[value.name] ||= {})[batch.date] = {
+                date:batch.date, value:value.value, operator:value.operator || "=",
+                unit:value.unit || "", low:value.referenceLow, high:value.referenceHigh,
+                outside:isOutsideReference(value)
+            };
+        });
+    });
     const latestLabs = {};
-    labEntries.forEach(batch => (batch.values || []).forEach(value => {
-        if (!value.name) return;
-        if (!latestLabs[value.name] || batch.date > latestLabs[value.name].date) {
-            latestLabs[value.name] = {date:batch.date,value:value.value,operator:value.operator || "=",unit:value.unit,low:value.referenceLow,high:value.referenceHigh};
-        }
-    }));
-    const abnormalLabs = Object.entries(latestLabs).filter(([name,item]) =>
-        (item.low !== null && item.low !== undefined && Number(item.value) < Number(item.low)) ||
-        (item.high !== null && item.high !== undefined && Number(item.value) > Number(item.high))
-    );
+    Object.entries(byNameAndDate).forEach(([name, dates]) => {
+        const newestDate = Object.keys(dates).sort((a,b)=>b.localeCompare(a))[0];
+        if (newestDate) latestLabs[name] = dates[newestDate];
+    });
+    const abnormalLabs = latestTwoLabDates.length < 2 ? [] : Object.entries(byNameAndDate)
+        .filter(([name, dates]) => latestTwoLabDates.every(date => dates[date] && dates[date].outside))
+        .map(([name, dates]) => {
+            const latestDate = latestTwoLabDates[0];
+            return [name, dates[latestDate]];
+        });
+    const oneYearAgo = new Date();
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+    const oneYearCutoff = oneYearAgo.getFullYear() + "-" + String(oneYearAgo.getMonth()+1).padStart(2,"0") + "-" + String(oneYearAgo.getDate()).padStart(2,"0");
+    const labHistoryByName = {};
+    datedLabBatches.forEach(batch => {
+        if (batch.date < oneYearCutoff) return;
+        (batch.values || []).forEach(v => {
+            const n = Number(String(v.value).replace(",", "."));
+            if (!v.name || !Number.isFinite(n)) return;
+            (labHistoryByName[v.name] ||= []).push({
+                date:batch.date, value:n, unit:v.unit||"", low:v.referenceLow, high:v.referenceHigh
+            });
+        });
+    });
+    const abnormalLabList = abnormalLabs.length ? `<ul class="detail-list">${abnormalLabs.map(([name,item]) => {
+        const direction = item.low !== null && item.low !== undefined && Number(item.value) < Number(item.low) ? "zu niedrig" : "zu hoch";
+        const reference = item.low !== null && item.low !== undefined && item.high !== null && item.high !== undefined ? `${item.low}–${item.high}` : (item.high !== null && item.high !== undefined ? `bis ${item.high}` : `ab ${item.low}`);
+        return `<li><strong>${escapeReportText(name)}</strong>: ${escapeReportText(String(item.operator||"=")+item.value)} ${escapeReportText(item.unit||"")} – ${direction} (Referenz: ${escapeReportText(reference)}; ${escapeReportText(item.date)})</li>`;
+    }).join("")}</ul>` : `<p>${latestTwoLabDates.length < 2 ? "Für den Vergleich werden zwei datierte Laborbefunde benötigt." : "Keine Parameter waren in beiden letzten Laborbefunden außerhalb des jeweiligen Referenzbereichs."}</p>`;
+    const labTrendSections = abnormalLabs.map(([name, latestItem]) => {
+        const series = (labHistoryByName[name] || []).filter(x => !latestItem.unit || !x.unit || x.unit === latestItem.unit)
+            .sort((a,b)=>a.date.localeCompare(b.date));
+        if (!series.length) return "";
+        const min = Math.min(...series.map(x=>x.value)), max = Math.max(...series.map(x=>x.value));
+        const span = Math.max(1e-9, max-min);
+        return `<div class="lab-trend"><h3>${escapeReportText(name)}</h3><div class="lab-trend-points">${series.map(x=>`<div class="lab-trend-point"><div class="lab-trend-track"><div class="lab-trend-bar" style="height:${Math.max(8,((x.value-min)/span)*70+10)}px"></div></div><strong>${escapeReportText(String(x.value))}</strong><small>${escapeReportText(x.date)}</small></div>`).join("")}</div><p class="meta">${series.length} dokumentierte Messung(en) innerhalb des letzten Kalenderjahres · ${escapeReportText(series[0].unit)}</p></div>`;
+    }).join("");
 
     const countBy = (items, keyFn) => {
         const counts = {};
@@ -3407,22 +3552,53 @@ async function generateAppointmentReport() {
             <span>${escapeReportText(label)}</span>
         </div>`).join("")}</div>`;
 
-    // Gewicht: grafischer Verlauf ohne begleitende Texteinträge.
+    // Gewicht: Liniendiagramm mit einer Achse, die rund 10 kg unter und über
+    // den tatsächlich gemessenen Werten liegt. Gleiche Tage werden als einzelne
+    // Messpunkte dargestellt; es werden keine Werte erfunden oder gemittelt.
     const validWeights = recentWeights.map(e => ({...e, numericWeight:Number(String(e.weight).replace(",","."))}))
         .filter(e => Number.isFinite(e.numericWeight) && e.numericWeight > 0)
-        .sort((a,b) => a.date.localeCompare(b.date));
-    const minWeight = validWeights.length ? Math.min(...validWeights.map(e=>e.numericWeight)) : 0;
-    const maxWeight = validWeights.length ? Math.max(...validWeights.map(e=>e.numericWeight)) : 0;
-    const weightRange = Math.max(1, maxWeight-minWeight);
-    const weightChart = validWeights.length ? `<div class="weight-chart">
-        ${validWeights.map(e => `<div class="weight-point">
-            <div class="weight-bar-wrap"><div class="weight-bar" style="height:${Math.max(8,((e.numericWeight-minWeight)/weightRange)*76+12)}px"></div></div>
-            <strong>${e.numericWeight.toFixed(1).replace(".",",")}</strong><small>${escapeReportText(e.date || "")}</small>
-        </div>`).join("")}
-    </div>` : `<div class="empty-visual">Noch keine Gewichtsdaten</div>`;
+        .sort((a,b) => `${a.date}T${a.time || "00:00"}`.localeCompare(`${b.date}T${b.time || "00:00"}`));
+    let weightChart = `<div class="empty-visual">Noch keine Gewichtsdaten</div>`;
+    if (validWeights.length) {
+        const minW = Math.min(...validWeights.map(e=>e.numericWeight));
+        const maxW = Math.max(...validWeights.map(e=>e.numericWeight));
+        const axisMin = Math.max(0, Math.floor((minW-10)/2)*2);
+        const axisMax = Math.ceil((maxW+10)/2)*2;
+        const width = Math.max(720, 100 + validWeights.length*24);
+        const height = 330, left=62, right=24, top=24, bottom=62;
+        const plotW=width-left-right, plotH=height-top-bottom;
+        const t0=new Date(`${validWeights[0].date}T12:00:00`).getTime();
+        const t1=Math.max(new Date(`${validWeights[validWeights.length-1].date}T12:00:00`).getTime(),t0+86400000);
+        const xFor=e=>left+((new Date(`${e.date}T12:00:00`).getTime()-t0)/(t1-t0))*plotW;
+        const yFor=v=>top+((axisMax-v)/(axisMax-axisMin))*plotH;
+        let svg=`<div style="overflow-x:auto;width:100%;border:1px solid #e1e8e5;border-radius:10px;padding:8px"><svg viewBox="0 0 ${width} ${height}" style="width:100%;min-width:640px;height:auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gewichtsverlauf als Liniendiagramm mit Kilogramm-Achse">`;
+        for(let i=0;i<=5;i++){const value=axisMin+(axisMax-axisMin)*i/5, yy=yFor(value);svg+=`<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="#dfe7e5"/><text x="${left-9}" y="${yy+4}" font-size="12" text-anchor="end" fill="#52656a">${value.toFixed(1).replace(".",",")}</text>`;}
+        svg+=`<text x="17" y="${top+plotH/2}" font-size="12" text-anchor="middle" fill="#52656a" transform="rotate(-90 17 ${top+plotH/2})">Gewicht (kg)</text>`;
+        const points=validWeights.map(e=>`${xFor(e)},${yFor(e.numericWeight)}`).join(" ");
+        svg+=`<polyline points="${points}" fill="none" stroke="#1769AA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+        validWeights.forEach(e=>{const x=xFor(e),y=yFor(e.numericWeight);svg+=`<circle cx="${x}" cy="${y}" r="4" fill="#1769AA"><title>${escapeReportText(e.date)}: ${e.numericWeight.toFixed(1).replace(".",",")} kg</title></circle>`;});
+        svg+=`<line x1="${left}" y1="${height-bottom}" x2="${width-right}" y2="${height-bottom}" stroke="#718186"/><text x="${left+plotW/2}" y="${height-12}" font-size="12" text-anchor="middle" fill="#52656a">Datum</text></svg></div>`;
+        weightChart=svg;
+    }
 
-    // Weitere Bereiche ebenfalls als Kennzahlen und Diagramme.
-    const diaryChart = barChart(countBy(recentDiary, e => e.wellbeing || "Nicht angegeben"), "#8ba6bf");
+    // Tagesprotokoll: statt einer wenig aussagekräftigen Gesamtzahl werden
+    // die tatsächlich erfassten Skalenwerte zusammengefasst. Fehlende Angaben
+    // bleiben außen vor; die Anzahl gültiger Angaben wird je Kennzahl gezeigt.
+    const diaryMetrics = [
+        ["abdominalPain","Bauchschmerzen",true], ["generalPain","Allgemeine Schmerzen",true],
+        ["energy","Energie",false], ["fatigue","Müdigkeit",true],
+        ["appetite","Appetit",false], ["stress","Stress",true], ["sleep","Schlafqualität",false]
+    ].map(([key,label,lowerBetter])=>{
+        const values=recentDiary.map(e=>Number(String(e[key]??"").replace(",","."))).filter(v=>Number.isFinite(v)&&v>=1&&v<=10);
+        return {label,count:values.length,avg:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,lowerBetter};
+    }).filter(x=>x.count);
+    const diaryMetricChart = diaryMetrics.length ? `<div class="bar-chart">${diaryMetrics.map(item=>{
+        const score=item.avg.toFixed(1).replace(".",",");
+        return `<div class="bar-row"><span class="bar-label">${item.label}<br><small>${item.count} Angaben</small></span><div class="bar-track"><div class="bar-fill" style="width:${item.avg*10}%;background:#8ba6bf"></div></div><strong class="bar-number">${score}</strong></div>`;
+    }).join("")}</div>` : `<div class="empty-visual">Keine auswertbaren Skalenwerte im Zeitraum</div>`;
+    const diaryRecordedDays=recentDiary.filter(e=>e.status!=="unremarkable").length;
+    const diaryUnremarkableDays=recentDiary.filter(e=>e.status==="unremarkable").length;
+    const diaryChart = `<div class="metrics">${metric(recentDiary.length,"Dokumentierte Tage")}${metric(diaryRecordedDays,"Mit Skalenwerten")}${metric(diaryUnremarkableDays,"Als unauffällig markiert")}</div><p class="section-intro">Durchschnitt der eingetragenen Skalen von 1 bis 10. Bei Schmerz, Müdigkeit und Stress bedeutet ein niedrigerer Wert weniger Belastung; bei Energie, Appetit und Schlafqualität bedeutet ein höherer Wert besseres Befinden. Fehlende Angaben werden nicht mitgerechnet.</p>${diaryMetricChart}`;
 
     const labChart = barChart([
         ["Außerhalb Referenzbereich", abnormalLabs.length],
@@ -3431,11 +3607,14 @@ async function generateAppointmentReport() {
 
 
     const medicationMetrics = `<div class="metrics">${metric(activeMeds.length,"Aktive Medikamente")}${metric(medicationEntries.length,"Erfasste Medikationen")}</div>`;
+    const activeMedicationList = activeMeds.length ? `<ul class="detail-list">${activeMeds.map(m => `<li><strong>${escapeReportText(m.name||"Medikament ohne Namen")}</strong> – ${escapeReportText(m.dose||"Dosierung nicht angegeben")} · ${escapeReportText(m.frequency === "Andere" && m.frequencyOther ? m.frequencyOther : (m.frequency||"Einnahmehäufigkeit nicht angegeben"))}${m.time ? ` · ${escapeReportText(m.time)}` : ""}</li>`).join("")}</ul>` : `<p>Keine aktuell aktiven Medikamente hinterlegt.</p>`;
 
     const clinicChart = barChart(countBy(recentClinic, e => (e.date || "").slice(0,7)), "#9a8db8");
     const historyChart = barChart(countBy(recentHistory, e => e.type || "Ereignis"), "#c19a70");
 
-    const questionCount = appointmentEntries.filter(e => e.questions && String(e.questions).trim()).length;
+    const questionItems = appointmentEntries.filter(e => e.questions && String(e.questions).trim()).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+    const questionCount = questionItems.length;
+    const questionList = questionCount ? `<ol class="detail-list">${questionItems.map(e=>`<li><strong>${escapeReportText(e.date||"Ohne Datum")}${e.specialty ? ` · ${escapeReportText(e.specialty)}` : ""}</strong><br>${escapeReportText(String(e.questions).trim()).replace(/\n/g,"<br>")}</li>`).join("")}</ol>` : `<p>Keine Arzttermin-Fragen hinterlegt.</p>`;
 
     // Wearable-Daten für denselben Berichtszeitraum aus IndexedDB laden.
     let wearableRecords = [];
@@ -3614,6 +3793,11 @@ async function generateAppointmentReport() {
     const crossNote = overlapTotal
         ? "Es wurden zeitliche Überschneidungen gefunden. Diese können beim Arzttermin besprochen werden, belegen aber keinen ursächlichen Zusammenhang."
         : "Im ausgewählten Zeitraum wurden keine auffälligen zeitlichen Überschneidungen nach den verwendeten Vergleichsregeln gefunden. Fehlende Messungen gelten nicht als unauffällige Tage.";
+    const anomalyReportItems = [];
+    if (alertMonths.length) anomalyReportItems.push(`<li><strong>Zeitliche Überschneidungen:</strong> In ${alertMonths.length} Monat(en) traten Wearable-Abweichungen wiederholt gemeinsam mit Beschwerden oder starker Müdigkeit auf.</li>`);
+    if (abnormalLabs.length) anomalyReportItems.push(`<li><strong>Labor:</strong> ${abnormalLabs.length} Parameter lagen in beiden letzten datierten Befunden außerhalb des jeweiligen Referenzbereichs; Einzelheiten siehe Laborabschnitt.</li>`);
+    if (crossRows.length) anomalyReportItems.push(`<li><strong>RingConn:</strong> ${crossRows.map(r=>`${escapeReportText(r.label)} an ${r.days} Tagen, davon ${r.symptoms} mit dokumentierten Beschwerden und ${r.fatigue} mit Müdigkeit ≥ 7/10`).join('; ')}.</li>`);
+    const anomalyReportHtml = anomalyReportItems.length ? `<ul class="detail-list">${anomalyReportItems.join('')}</ul><p class="meta">Die Befunde beschreiben statistische bzw. zeitliche Auffälligkeiten, keine Ursache oder Diagnose. Fehlende Messungen werden nicht als unauffällig gewertet.</p>` : `<p>Im ausgewählten Zeitraum wurden nach den verfügbaren und ausreichend belegten Vergleichsregeln keine statistischen Auffälligkeiten festgestellt. Das schließt medizinisch relevante Veränderungen nicht aus.</p>`;
 
     const report = `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>${reportFileName}</title>
     <style>
@@ -3648,13 +3832,14 @@ async function generateAppointmentReport() {
     .empty-visual{min-height:75px;border:1px dashed #cbd8d3;border-radius:10px;background:#f8faf9;display:flex;align-items:center;justify-content:center;color:#83918c;font-size:12px}
     button{margin-top:22px;padding:10px 16px;border:0;border-radius:7px;background:#315f54;color:white;font-size:14px}
     @media(max-width:600px){body{margin:14px}.bar-row{grid-template-columns:90px 1fr 28px;gap:6px}.weight-point{min-width:42px}.time-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.time-field{min-height:68px}.cross-row{grid-template-columns:1fr 1fr}}
+    .detail-list{padding-left:22px;line-height:1.55}.detail-list li{margin:5px 0}.lab-trend{margin:12px 0;padding:10px;border:1px solid #e1e7e4;border-radius:10px}.lab-trend-points{display:flex;align-items:flex-end;gap:12px;overflow-x:auto;min-height:120px}.lab-trend-point{min-width:72px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}.lab-trend-track{height:82px;display:flex;align-items:flex-end}.lab-trend-bar{width:24px;background:#c18a68;border-radius:5px 5px 0 0}.lab-trend-point small{font-size:10px;color:#66736e}
     @media print{
       @page{size:auto;margin:14mm 12mm 18mm 12mm}
       @page{@bottom-right{content:"Seite " counter(page) " von " counter(pages);font-family:Arial,sans-serif;font-size:9pt;color:#78837f}}
       *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
       body{margin:12mm;background:#fff}
       button{display:none}
-      .metric-card,.weight-chart,.bar-chart,.time-fields,.time-field{break-inside:avoid;page-break-inside:avoid}
+      .metric-card,.weight-chart,.bar-chart,.time-fields,.time-field,.lab-trend{break-inside:avoid;page-break-inside:avoid}
       .time-fields{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}
       .time-field{display:flex!important;background:#f7f9f8!important;border:1px solid #dfe7e3!important}
       .time-field strong{color:#315f54!important}
@@ -3679,12 +3864,14 @@ async function generateAppointmentReport() {
     <h2>Gewicht</h2>${weightChart}
 
     <h2>Tagesprotokoll</h2>
-    <div class="metrics">${metric(recentDiary.length,"Tagesprotokolle")}</div>${diaryChart}
+    ${diaryChart}
 
     <h2>Laborwerte</h2>
     <div class="metrics">${metric(Object.keys(latestLabs).length,"Parameter")}${metric(abnormalLabs.length,"Außerhalb Referenz")}</div>${labChart}
+    <h3>In den letzten beiden Befunden wiederholt außerhalb des Referenzbereichs</h3>${abnormalLabList}
+    <h3>Verlauf innerhalb der letzten 12 Monate</h3>${labTrendSections || '<p>Für diese wiederholt auffälligen Parameter liegen innerhalb der letzten 12 Monate keine vergleichbaren numerischen Messungen vor.</p>'}
 
-    <h2>Medikamente</h2>${medicationMetrics}
+    <h2>Medikamente</h2>${medicationMetrics}${activeMedicationList}
 
     <h2>Ambulanz und Krankenhaus</h2>
     <div class="metrics">${metric(recentClinic.length,"Einträge")}</div>${clinicChart}
@@ -3706,10 +3893,17 @@ async function generateAppointmentReport() {
     <p class="note">${crossNote}</p>
     <p class="meta">Vergleichsregeln: Ruhepuls mindestens 8 Schläge/min über dem persönlichen Zeitraum-Mittel, HRV mindestens 25 % darunter, Schlaf unter 6 Stunden oder Schritte mindestens 30 % unter dem Zeitraum-Mittel. Diese Regeln sind technische Orientierungshilfen, keine medizinischen Grenzwerte. Fehlende Messungen werden nicht als normale Werte gewertet.</p>
 
+    <h2>Statistische Auffälligkeiten und mögliche Zusammenhänge</h2>
+    ${anomalyReportHtml}
+
     <h2>Arzttermin-Fragen</h2>
     <div class="metrics">${metric(questionCount,"Hinterlegte Fragen")}</div>
+    ${questionList}
     <p class="meta">Im Druckdialog „Als PDF speichern“ auswählen.</p>
-    <button onclick="window.print()">Drucken / als PDF speichern</button></body></html>`;
+    <button onclick="window.print()">Drucken / als PDF speichern</button>
+
+
+</body></html>`;
 
     popup.document.open();
     popup.document.write(report);
@@ -3917,62 +4111,39 @@ document.getElementById("appointmentDoctorChoice").selectedIndex = 0;
 
 // Einheitliche Datumsgruppen für gespeicherte Einträge.
 // Die Originaldatensätze und ihre IDs bleiben unverändert.
-function appendDateGrouped(container, date, item) {
-    const key = date || "Ohne Datum";
-    const yearKey = key === "Ohne Datum" ? key : key.slice(0,4);
-    const monthKey = key === "Ohne Datum" ? key : key.slice(0,7);
-    let yearGroup = Array.from(container.children).find(child =>
-        child.classList?.contains("saved-year-group") && child.dataset.yearKey === yearKey
-    );
+function appendDateGrouped(container, date, item, time = "") {
+    const raw = String(date || "").slice(0,10).replaceAll("/", "-");
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+    const yearKey = valid ? raw.slice(0,4) : "Ohne Datum";
+    const monthKey = valid ? raw.slice(0,7) : "Ohne Monat";
+    let yearGroup = Array.from(container.children).find(el => el.classList?.contains("saved-year-group") && el.dataset.yearKey === yearKey);
     if (!yearGroup) {
         yearGroup = document.createElement("details");
         yearGroup.className = "card saved-year-group";
         yearGroup.dataset.yearKey = yearKey;
         const summary = document.createElement("summary");
-        const yearLabel = key === "Ohne Datum" ? "Ohne Datum" : yearKey;
-        summary.innerHTML = `<strong>${yearLabel}</strong>`;
+        summary.innerHTML = `<strong>${yearKey}</strong>`;
         yearGroup.appendChild(summary);
         container.appendChild(yearGroup);
     }
-
-    if (key === "Ohne Datum") {
-        yearGroup.appendChild(item);
-        return;
-    }
-
-    const monthLabel = new Date(Number(yearKey), Number(monthKey.slice(5,7))-1, 1)
-        .toLocaleDateString("de-AT",{month:"long"});
-    let monthGroup = Array.from(yearGroup.children).find(child =>
-        child.classList?.contains("saved-month-group") && child.dataset.monthKey === monthKey
-    );
+    let monthGroup = Array.from(yearGroup.children).find(el => el.classList?.contains("saved-month-details") && el.dataset.monthKey === monthKey);
     if (!monthGroup) {
-        monthGroup = document.createElement("section");
-        monthGroup.className = "saved-month-group";
+        monthGroup = document.createElement("details");
+        monthGroup.className = "saved-month-details";
         monthGroup.dataset.monthKey = monthKey;
-        const heading = document.createElement("h4");
-        heading.textContent = monthLabel;
-        monthGroup.appendChild(heading);
+        const summary = document.createElement("summary");
+        const monthLabel = valid ? new Date(Number(yearKey), Number(monthKey.slice(5,7))-1, 1).toLocaleDateString("de-AT",{month:"long"}) : monthKey;
+        summary.innerHTML = `<strong>${monthLabel}</strong>`;
+        monthGroup.appendChild(summary);
         yearGroup.appendChild(monthGroup);
     }
-    monthGroup.appendChild(item);
-
-    // Bei mindestens vier Einträgen im Monat wird der Monat zusätzlich einklappbar.
-    const monthItems = Array.from(monthGroup.children).filter(child => child !== monthGroup.firstElementChild);
-    if (monthItems.length >= 4 && !monthGroup.querySelector(":scope > details.saved-month-details")) {
-        const details = document.createElement("details");
-        details.className = "saved-month-details";
-        const summary = document.createElement("summary");
-        summary.innerHTML = `<strong>${monthLabel}</strong> <span class="small">(${monthItems.length} Einträge)</span>`;
-        details.appendChild(summary);
-        monthItems.forEach(node => details.appendChild(node));
-        monthGroup.replaceChildren(details);
-    } else {
-        const details = monthGroup.querySelector(":scope > details.saved-month-details");
-        if (details) {
-            details.querySelector("summary").innerHTML = `<strong>${monthLabel}</strong> <span class="small">(${monthItems.length} Einträge)</span>`;
-            details.appendChild(item);
-        }
+    if (valid) {
+        const dateLabel = document.createElement("div");
+        dateLabel.className = "saved-entry-date";
+        dateLabel.textContent = raw.replaceAll("-", "/") + (time ? ` · ${time}` : "");
+        item.prepend(dateLabel);
     }
+    monthGroup.appendChild(item);
 }
 
 function renderAppointmentEntries() {
@@ -4153,9 +4324,19 @@ function renderWeightEntries() {
     const container = document.getElementById("weightEntries");
     if (!container) return;
     container.innerHTML = "";
-    const sortedEntries = [...weightEntries].sort((a, b) =>
-        `${b.date}T${b.time || "00:00"}`.localeCompare(`${a.date}T${a.time || "00:00"}`)
-    );
+    // Exakte Dubletten (gleiches Datum, gleiche Uhrzeit, gleicher Messwert) nur
+    // in der Anzeige zusammenfassen. Die gespeicherten Originaldaten bleiben erhalten.
+    const seenWeightRows = new Set();
+    const sortedEntries = [...weightEntries]
+        .filter(entry => {
+            const key = `${entry.date || ""}|${entry.time || ""}|${Number(entry.weight)}`;
+            if (seenWeightRows.has(key)) return false;
+            seenWeightRows.add(key);
+            return true;
+        })
+        .sort((a, b) =>
+            `${b.date}T${b.time || "00:00"}`.localeCompare(`${a.date}T${a.time || "00:00"}`)
+        );
     if (sortedEntries.length === 0) {
         container.innerHTML = "<p>Noch keine Gewichtseinträge vorhanden.</p>";
         return;
@@ -4372,7 +4553,7 @@ const labUnits = {
     "Magnesium": "mmol/l"
 };
     row.innerHTML = `
-        <label class="lab-import-choice"><input type="checkbox" class="lab-import-selected" checked><span>Für Übernahme auswählen</span></label>
+        <label class="lab-import-choice"><input type="checkbox" class="lab-import-selected"><span>Für Übernahme auswählen</span></label>
         <label>Laborwert</label>
         <select class="lab-row-name">
     <option value="">Laborwert auswählen</option>
@@ -4628,7 +4809,8 @@ const referenceHigh = row.querySelector(".lab-row-reference-high").value;
         const referenceText = row.querySelector(".lab-row-reference-text").value.trim();
 
         if (!name || value === "") {
-            alert("Bitte bei jedem Laborwert Name und Messwert eintragen.");
+            const rowNumber = rows.indexOf(row) + 1;
+            alert(`Laborwert ${rowNumber}: Bitte Name und Messwert kontrollieren. Bei einem nicht in der Liste enthaltenen Namen muss „Sonstiger Laborwert“ ausgewählt sein und die Bezeichnung im Zusatzfeld stehen.`);
             return;
         }
 
@@ -4665,19 +4847,18 @@ if (editingLabId !== null) {
     editingLabId = null;
 
 } else {
-    // Warnung vor einem möglichen Duplikat: gleiches Befunddatum und gleiche Befundherkunft.
-    // Der Nutzer kann einen echten zweiten Befund am selben Tag ausdrücklich trotzdem speichern.
-    const normalizeLabSource = text => String(text || "").trim().toLocaleLowerCase("de").replace(/\s+/g, " ");
-    const matchingExisting = labEntries.find(entry =>
-        entry.date === date && normalizeLabSource(entry.source) === normalizeLabSource(source)
-    );
+    // Duplikatschutz: Ein Befunddatum darf nicht unbemerkt ein zweites Mal gespeichert werden.
+    // Auch bei abweichender Herkunfts-Auswahl wird gewarnt, da derselbe PDF-Befund
+    // gelegentlich unter einer anderen Quellenbezeichnung importiert werden kann.
+    const matchingExisting = labEntries.find(entry => entry.date === date);
     if (matchingExisting) {
+        const existingSource = matchingExisting.source || "Keine Herkunft angegeben";
         const proceed = confirm(
             "Möglicher doppelter Laborbefund\n\n" +
-            "Für den " + date + " ist bereits ein Befund mit derselben Herkunft gespeichert:\n" +
-            (source || "Keine Befundherkunft angegeben") + "\n\n" +
-            "Möchtest du diesen Befund trotzdem zusätzlich speichern?\n\n" +
-            "OK = trotzdem speichern\nAbbrechen = Import abbrechen"
+            "Für den " + date + " ist bereits ein Laborbefund gespeichert (Herkunft: " + existingSource + ").\n" +
+            "Der neue Befund hat die Herkunft: " + (source || "Keine Herkunft angegeben") + ".\n\n" +
+            "Möchtest du trotzdem einen weiteren Befund für dieses Datum speichern?\n\n" +
+            "OK = trotzdem speichern\nAbbrechen = Speichern abbrechen"
         );
         if (!proceed) return;
     }
@@ -4698,8 +4879,8 @@ editingLabId = null;
 
     alert("Der Laborbefund wurde gespeichert.");
     labPdfSelectionMode = false;
-    document.getElementById("labPdfImportBar").classList.remove("active");
-    document.getElementById("labPdfImportControls").classList.remove("active");
+    const pdfControls = document.getElementById("labPdfImportControls");
+    if (pdfControls) pdfControls.classList.remove("active");
 
     document.getElementById("labBatchRows").innerHTML = "";
     addLabBatchRow();
@@ -4752,8 +4933,7 @@ function renderLabEntries() {
         summary.textContent = `${year} · ${entries.length} ${entries.length === 1 ? "Befund" : "Befunde"}`;
         yearPanel.appendChild(summary);
 
-        const yearContent = document.createElement("div");
-        yearContent.style.marginTop = "12px";
+        const monthGroups = new Map();
 
         entries.forEach(entry => {
             const card = document.createElement("div");
@@ -4809,10 +4989,24 @@ function renderLabEntries() {
                 <button type="button" class="danger" onclick="deleteLabBatch(${entry.id})">Gesamten Befund löschen</button>
             `;
             card.innerHTML = html;
-            appendDateGrouped(yearContent, entry.date, card);
+            const monthKey = entry.date && /^\d{4}-\d{2}-/.test(entry.date) ? entry.date.slice(0,7) : "Ohne Monat";
+            if (!monthGroups.has(monthKey)) {
+                const monthPanel = document.createElement("details");
+                monthPanel.className = "saved-month-details";
+                const monthSummary = document.createElement("summary");
+                const monthLabel = monthKey === "Ohne Monat" ? monthKey : new Date(Number(monthKey.slice(0,4)), Number(monthKey.slice(5,7))-1, 1).toLocaleDateString("de-AT", {month:"long"});
+                monthSummary.innerHTML = `<strong>${monthLabel}</strong>`;
+                monthPanel.appendChild(monthSummary);
+                monthGroups.set(monthKey, monthPanel);
+                yearPanel.appendChild(monthPanel);
+            }
+            const dateLabel = document.createElement("div");
+            dateLabel.className = "saved-entry-date";
+            dateLabel.textContent = entry.date ? entry.date.replaceAll("-", "/") : "Ohne Datum";
+            card.prepend(dateLabel);
+            monthGroups.get(monthKey).appendChild(card);
         });
 
-        yearPanel.appendChild(yearContent);
         container.appendChild(yearPanel);
     });
 }
@@ -5238,6 +5432,108 @@ async function ringConnFileHash(file) {
     return Array.from(new Uint8Array(digest)).map(byte=>byte.toString(16).padStart(2,"0")).join("");
 }
 
+function parseRingConnCSV(text) {
+    const rows=[]; let row=[], field="", quoted=false;
+    text=text.replace(/^\uFEFF/,"");
+    for(let i=0;i<text.length;i++){
+        const ch=text[i];
+        if(quoted){
+            if(ch==='"' && text[i+1]==='"'){field+='"';i++;}
+            else if(ch==='"') quoted=false;
+            else field+=ch;
+        } else if(ch==='"') quoted=true;
+        else if(ch===','){row.push(field);field="";}
+        else if(ch==='\n'){row.push(field);rows.push(row);row=[];field="";}
+        else if(ch!=='\r') field+=ch;
+    }
+    if(field.length||row.length){row.push(field);rows.push(row);}
+    if(!rows.length) return [];
+    const headers=rows.shift().map(x=>x.trim());
+    return rows.filter(r=>r.some(x=>String(x||"").trim())).map(r=>Object.fromEntries(headers.map((h,i)=>[h,String(r[i]??"").trim()])));
+}
+function ringConnCsvNumber(value) {
+    if(value===undefined||value===null||String(value).trim()==="") return null;
+    const n=Number(String(value).replace(/%/g,"").replace(/\s/g,"").replace(",","."));
+    return Number.isFinite(n)?n:null;
+}
+function ringConnCsvRecord(date,metric,label,value,unit,extra={}) {
+    const id=ringConnDailyId(date,metric,"RingConn",extra.stage||"");
+    const record={id,date,metric,label,value,unit,source:"RingConn",csvImport:true,aggregated:true,count:1,sum:value,min:value,max:value,recordIds:[ringConnRecordFingerprint(`ringconn-csv|${date}|${metric}|${extra.stage||""}|${value}`)],...extra};
+    if(metric==="sleep") { record.minutes=value; record.numericValue=value; record.stage=extra.stage; record.sum=value; record.min=null; record.max=null; }
+    return record;
+}
+async function importRingConnCSVs() {
+    const status=document.getElementById("ringConnCsvStatus");
+    const activity=document.getElementById("ringConnActivityCsv")?.files?.[0];
+    const sleep=document.getElementById("ringConnSleepCsv")?.files?.[0];
+    const vitals=document.getElementById("ringConnVitalsCsv")?.files?.[0];
+    if(!activity||!sleep||!vitals){status.textContent="Bitte alle drei CSV-Dateien auswählen: Activity, Sleep und Vital Signs.";return;}
+    try {
+        status.textContent="RingConn-Dateien werden geprüft …";
+        const files=[activity,sleep,vitals];
+        const hashes=await Promise.all(files.map(ringConnFileHash));
+        const manifestId=`ringconn-csv-import|${hashes.join("|")}`;
+        const existing=await getAllHealthRecords();
+        if(existing.some(x=>x.id===manifestId)){status.textContent="Diese drei RingConn-Dateien wurden bereits importiert. Es wurden keine Daten verändert.";return;}
+        const [aRows,sRows,vRows]=await Promise.all(files.map(async f=>parseRingConnCSV(await f.text())));
+        if(!aRows.length||!sRows.length||!vRows.length) throw new Error("Mindestens eine CSV-Datei enthält keine Datenzeilen.");
+        const incoming=[]; let skipped=0;
+        for(const r of aRows){
+            const date=r.Date; if(!/^\d{4}-\d{2}-\d{2}$/.test(date||"")){skipped++;continue;}
+            const steps=ringConnCsvNumber(r.Steps); if(steps!==null) incoming.push(ringConnCsvRecord(date,"steps","Schritte",steps,"Schritte"));
+            const calories=ringConnCsvNumber(r["Calories(kcal)"]); if(calories!==null) incoming.push(ringConnCsvRecord(date,"totalEnergy","Kalorien laut RingConn",calories,"kcal"));
+        }
+        for(const r of vRows){
+            const date=r.Date; if(!/^\d{4}-\d{2}-\d{2}$/.test(date||"")){skipped++;continue;}
+            const specs=[
+                ["Avg. Heart Rate(bpm)","heartRate","Herzfrequenz","Schläge/min","Min. Heart Rate(bpm)","Max. Heart Rate(bpm)"],
+                ["Avg. Spo2(%)","oxygen","Sauerstoffsättigung","%","Min. Spo2(%)","Max. Spo2(%)"],
+                ["Avg. HRV(ms)","hrv","HRV (RMSSD)","ms","Min. HRV(ms)","Max. HRV(ms)"]
+            ];
+            for(const [field,metric,label,unit,minField,maxField] of specs){
+                const value=ringConnCsvNumber(r[field]); if(value===null) continue;
+                const min=ringConnCsvNumber(r[minField]), max=ringConnCsvNumber(r[maxField]);
+                incoming.push(ringConnCsvRecord(date,metric,label,value,unit,{min:min??value,max:max??value}));
+            }
+        }
+        for(const r of sRows){
+            const start=r["Start Time"]||""; const date=start.slice(0,10);
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){skipped++;continue;}
+            const stages=[
+                ["Sleep Stages - REM(min)","REM"],
+                ["Sleep Stages - Light Sleep(min)","Leichtschlaf"],
+                ["Sleep Stages - Deep Sleep(min)","Tiefschlaf"]
+            ];
+            let stageTotal=0, stageCount=0;
+            for(const [field,stage] of stages){
+                const mins=ringConnCsvNumber(r[field]);
+                if(mins!==null&&mins>0){incoming.push(ringConnCsvRecord(date,"sleep","Schlafdauer",mins,"Minuten",{stage,minutes:mins,numericValue:mins}));stageTotal+=mins;stageCount++;}
+            }
+            const total=ringConnCsvNumber(r["Time Asleep(min)"]);
+            if(!stageCount&&total!==null&&total>0) incoming.push(ringConnCsvRecord(date,"sleep","Schlafdauer",total,"Minuten",{stage:"Schlaf gesamt",minutes:total,numericValue:total}));
+        }
+        if(!incoming.length) throw new Error("In den CSV-Dateien wurden keine verwertbaren Messwerte gefunden.");
+        const merged=new Map(existing.map(item=>[item.id,item]));
+        let added=0,updated=0,unchanged=0;
+        for(const item of incoming){
+            const prior=merged.get(item.id);
+            if(!prior){merged.set(item.id,item);added++;continue;}
+            const same=Number(prior.value)===Number(item.value) && Number(prior.sum??prior.value)===Number(item.sum??item.value) && Number(prior.min??prior.value)===Number(item.min??item.value) && Number(prior.max??prior.value)===Number(item.max??item.value);
+            if(same){unchanged++;continue;}
+            merged.set(item.id,item);updated++;
+        }
+        const manifest={id:manifestId,metric:"importManifest",source:"RingConn",format:"CSV",fileHashes:hashes,importedAt:new Date().toISOString(),records:incoming.length};
+        merged.set(manifestId,manifest);
+        await replaceHealthRecords(Array.from(merged.values()));
+        status.textContent=`Import abgeschlossen: ${added} neue Tageswerte, ${updated} aktualisierte Werte, ${unchanged} unveränderte Werte. ${skipped} Zeilen ohne gültiges Datum übersprungen. RingConn bleibt die Datenquelle.`;
+        await renderWearableEntries();
+    } catch(error){
+        console.error(error);
+        status.textContent="RingConn-CSV-Import fehlgeschlagen: "+(error.message||"Unbekannter Fehler");
+        alert("Der RingConn-CSV-Import ist fehlgeschlagen. Bitte prüfe die drei CSV-Dateien und den lokalen Speicher.");
+    }
+}
+
 async function importAppleHealthXML() {
     const status = document.getElementById("wearableImportStatus");
     const file = document.getElementById("healthXmlFile").files[0];
@@ -5295,6 +5591,8 @@ async function importAppleHealthXML() {
             imports.push({id:[type,startRaw,endRaw,String(value),source].join("|"),date,metric:meta.key,label:meta.label,value,unit:meta.unit,source});
         }
 
+        const csvOwnedKeys = new Set(existing.filter(item=>item.csvImport).map(item=>`${item.date}|${item.metric}|${item.stage||""}`));
+        const xmlImportsWithoutCsvOverlap = imports.filter(item=>!csvOwnedKeys.has(`${item.date}|${item.metric}|${item.stage||""}`));
         const priorRingConn = existing.filter(item=>/ringconn/i.test(item.source || "") && item.metric!=="importManifest");
         const otherRecords = existing.filter(item=>!/ringconn/i.test(item.source || ""));
         const knownRawIds = new Set();
@@ -5302,7 +5600,7 @@ async function importAppleHealthXML() {
             if(item.aggregated) (item.recordIds || []).forEach(id=>knownRawIds.add(id));
             else knownRawIds.add(ringConnRecordFingerprint(item.id));
         });
-        const newRaw = imports.filter(item=>!knownRawIds.has(ringConnRecordFingerprint(item.id)));
+        const newRaw = xmlImportsWithoutCsvOverlap.filter(item=>!knownRawIds.has(ringConnRecordFingerprint(item.id)));
         const combined = [...priorRingConn, ...newRaw];
         const daily = compactRingConnRecords(combined);
         const manifest = {id:manifestId,metric:"importManifest",source:"RingConn",fileHash,selectionKey,importedAt:new Date().toISOString(),records:imports.length};
@@ -5347,6 +5645,7 @@ function renderWearableTrendCharts(records) {
         {key:"exercise",title:"Aktivitätsdauer pro Tag",unit:"Minuten",mode:"sum"},
         {key:"activeEnergy",title:"Aktive Energie pro Tag",unit:"kcal",mode:"sum"},
         {key:"basalEnergy",title:"Grundumsatz pro Tag",unit:"kcal",mode:"sum"},
+        {key:"totalEnergy",title:"Kalorien laut RingConn (Gesamtwert; Typ nicht weiter aufgeschlüsselt)",unit:"kcal",mode:"sum"},
         {key:"distance",title:"Geh- und Laufdistanz pro Tag",unit:"km",mode:"sum"},
         {key:"walkingSpeed",title:"Gehgeschwindigkeit",unit:"km/h",mode:"average"},
         {key:"stepLength",title:"Schrittlänge",unit:"cm",mode:"average"},
@@ -5451,8 +5750,6 @@ function showPage(page) {
     document.getElementById("home").classList.add("hidden");
     document.getElementById("symptoms").classList.add("hidden");
     document.getElementById("otherPage").classList.add("hidden");
-    const customStatsPage = document.getElementById("customStats");
-    if (customStatsPage) customStatsPage.classList.add("hidden");
 
     if (document.getElementById("stool")) {
         document.getElementById("stool").classList.add("hidden");
@@ -5481,9 +5778,6 @@ function showPage(page) {
 
     renderStoolEntries();
 
-    } else if (page === "customStats") {
-        customStatsPage.classList.remove("hidden");
-        updateCustomStatsFields();
     } else {
         const titles = {
             diary: "Tagesprotokoll",
@@ -5545,6 +5839,7 @@ document.getElementById("analysisContainer").classList.toggle(
 );
 
 if (page === "analysis" || page === "medicalChronicle") {
+    if (page === "medicalChronicle") updateCustomStatsFields();
     const mode = localStorage.getItem("crohnicals_historical_stool_reference") || "show";
     const selector = document.getElementById("historicalReferenceMode");
     if (selector) selector.value = mode;
@@ -5975,7 +6270,11 @@ function renderMedicationEntries() {
     const container = document.getElementById("medicationEntries");
     container.innerHTML = "";
 
-    medicationEntries.forEach(entry => {
+    const sortedMedicationEntries = [...medicationEntries].sort((a,b) =>
+        (b.start || b.end || "").localeCompare(a.start || a.end || "") ||
+        (b.time || "").localeCompare(a.time || "")
+    );
+    sortedMedicationEntries.forEach(entry => {
         const box = document.createElement("div");
         box.className = "card";
 
@@ -6601,6 +6900,18 @@ function renderDiaryEntries() {
         const del=document.createElement("button");del.className="delete";del.textContent="Löschen";del.onclick=()=>{if(confirm("Diesen Tageseintrag löschen?")){diaryEntries=diaryEntries.filter(x=>x.id!==entry.id);localStorage.setItem(diaryStorageKey,JSON.stringify(diaryEntries));renderDiaryEntries();}};box.appendChild(del);container.appendChild(box);
     });
 }
+function updateSymptomPrimaryChoice(preferred) {
+    const select=document.getElementById("symptomPrimaryChoice"); if(!select)return;
+    const selected=[...document.querySelectorAll(".symptom-option:checked, .analbereich-option:checked")].map(x=>x.value);
+    const custom=document.getElementById("customSymptom")?.value.trim();
+    const names=selected.map(v=>v==="Andere"?custom:v).filter(Boolean);
+    const current=preferred || select.value;
+    select.innerHTML='<option value="">Hauptbeschwerde auswählen</option>'+names.map(v=>`<option value="${String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}">${String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join("");
+    if(names.includes(current))select.value=current; else if(names.length===1)select.value=names[0];
+}
+document.querySelectorAll(".symptom-option, .analbereich-option").forEach(option=>option.addEventListener("change",()=>updateSymptomPrimaryChoice()));
+document.getElementById("customSymptom")?.addEventListener("input",()=>updateSymptomPrimaryChoice());
+
 document.getElementById("symptomForm").addEventListener("submit", function(event) {
     event.preventDefault();
 
@@ -6622,6 +6933,12 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
 
     if (selectedSymptoms.includes("Andere") && !customSymptom) {
         alert("Bitte beschreibe die andere Beschwerde.");
+        return;
+    }
+    updateSymptomPrimaryChoice();
+    const primarySymptom=document.getElementById("symptomPrimaryChoice")?.value || symptomNames[0];
+    if (!primarySymptom || !symptomNames.includes(primarySymptom)) {
+        alert("Bitte eine Hauptbeschwerde auswählen. Nur diese erhält die folgenden Zusatzangaben.");
         return;
     }
 
@@ -6665,18 +6982,17 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
     const previousEntries = [...entries];
 
     if (editingSymptomId) {
-        const updated = {
-            ...commonData,
-            id: editingSymptomId,
-            symptom: symptomNames[0]
-        };
+        const updated = {...commonData,id:editingSymptomId,symptom:symptomNames[0]};
         entries = entries.map(item => item.id === editingSymptomId ? updated : item);
     } else {
         symptomNames.forEach(symptomName => {
+            const isPrimary=symptomName===primarySymptom;
+            const minimal={date:commonData.date,time:commonData.time};
             entries.push({
-                ...commonData,
+                ...(isPrimary?commonData:minimal),
                 id: Date.now().toString() + Math.random().toString(16).slice(2),
-                symptom: symptomName
+                symptom: symptomName,
+                isPrimaryComplaint:isPrimary
             });
         });
     }
@@ -6701,8 +7017,9 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
 });
 document.getElementById("symptomForm").addEventListener("reset", function() {
     document.querySelectorAll(".symptom-option, .analbereich-option, .relief-method-option, .ms-feature").forEach(option => { option.checked = false; });
-    document.getElementById("analbereichGroup").open = false;
-    document.getElementById("jointMuscleDetails").open = false;
+    { const el = document.getElementById("analbereichGroup"); if (el) el.open = false; }
+    { const el = document.getElementById("jointMuscleDetails"); if (el) el.open = false; }
+    const primary=document.getElementById("symptomPrimaryChoice"); if(primary)primary.innerHTML='<option value="">Zuerst Beschwerden auswählen</option>';
 });
 function editSymptomEntry(id) {
     const entry = entries.find(item => item.id === id);
@@ -6723,7 +7040,7 @@ function editSymptomEntry(id) {
     document.querySelectorAll(".ms-feature").forEach(option=>{ option.checked=(entry.musculoskeletalFeatures||[]).includes(option.value); });
     document.getElementById("musculoskeletalTrigger").value = entry.musculoskeletalTrigger || "";
     document.getElementById("musculoskeletalPattern").value = entry.musculoskeletalPattern || "";
-    document.getElementById("jointMuscleDetails").open = !!(entry.musculoskeletalRegion || entry.musculoskeletalArea || entry.musculoskeletalCharacter || (entry.musculoskeletalFeatures||[]).length || entry.musculoskeletalTrigger || entry.musculoskeletalPattern);
+    { const el = document.getElementById("jointMuscleDetails"); if (el) el.open = !!(entry.musculoskeletalRegion || entry.musculoskeletalArea || entry.musculoskeletalCharacter || (entry.musculoskeletalFeatures||[]).length || entry.musculoskeletalTrigger || entry.musculoskeletalPattern); }
     document.getElementById("relief").value = entry.relief || "";
     document.querySelectorAll(".relief-method-option").forEach(option => {
         option.checked = (entry.reliefMethods || []).includes(option.value);
@@ -6746,7 +7063,7 @@ function editSymptomEntry(id) {
 
     symptomOptions.forEach(option => { option.checked = option.value === entry.symptom; });
     analOptions.forEach(option => { option.checked = option.value === entry.symptom; });
-    document.getElementById("analbereichGroup").open = analOptionExists;
+    { const el = document.getElementById("analbereichGroup"); if (el) el.open = analOptionExists; }
     document.querySelectorAll(".symptom-category").forEach(category => {
         if (category.querySelector(`.symptom-option[value="${CSS.escape(entry.symptom || "")}"]`)) category.open = true;
     });
@@ -6758,6 +7075,7 @@ function editSymptomEntry(id) {
     }
 
     editingSymptomId = id;
+    updateSymptomPrimaryChoice(entry.symptom);
     showPage("symptoms");
 
     alert("Eintrag geladen. Du kannst ihn jetzt bearbeiten.");
@@ -6767,7 +7085,10 @@ function renderEntries() {
     if (!container) return;
     container.replaceChildren();
 
-    if (entries.length === 0) {
+    const sorted = [...entries].sort((a,b) =>
+        `${b.date || ""}T${b.time || "00:00"}`.localeCompare(`${a.date || ""}T${a.time || "00:00"}`)
+    );
+    if (!sorted.length) {
         const empty = document.createElement("p");
         empty.className = "small";
         empty.textContent = "Noch keine Beschwerden eingetragen.";
@@ -6775,99 +7096,59 @@ function renderEntries() {
         return;
     }
 
-    // Nur die Anzeige wird nach Datum gruppiert. Jeder Eintrag bleibt
-    // ein eigener Datensatz mit eigener ID zum Bearbeiten und Löschen.
-    const groups = new Map();
-    [...entries]
-        .sort((a, b) => ((b.date || "") + (b.time || "")).localeCompare((a.date || "") + (a.time || "")))
-        .forEach(entry => {
-            const dateKey = entry.date || "Ohne Datum";
-            if (!groups.has(dateKey)) groups.set(dateKey, []);
-            groups.get(dateKey).push(entry);
-        });
-
-    groups.forEach((dayEntries, dateKey) => {
-        const daySection = document.createElement("section");
-        daySection.className = "card symptom-day-group";
-
-        const dayHeading = document.createElement("h3");
-        if (dateKey === "Ohne Datum") {
-            dayHeading.textContent = dateKey;
-        } else {
-            const parts = dateKey.split("-");
-            dayHeading.textContent = parts.length === 3
-                ? `${parts[2]}.${parts[1]}.${parts[0]}`
-                : dateKey;
+    sorted.forEach(entry => {
+        const box = document.createElement("div");
+        box.className = "entry";
+        const heading = document.createElement("strong");
+        heading.textContent = entry.symptom || "Beschwerde ohne Bezeichnung";
+        box.appendChild(heading);
+        if (entry.isPrimaryComplaint) {
+            const tag = document.createElement("span");
+            tag.className = "small";
+            tag.textContent = " · Hauptbeschwerde mit Zusatzangaben";
+            box.appendChild(tag);
         }
-        daySection.appendChild(dayHeading);
-
-        const count = document.createElement("p");
-        count.className = "small";
-        count.textContent = `${dayEntries.length} ${dayEntries.length === 1 ? "Beschwerdeeintrag" : "Beschwerdeeinträge"} an diesem Tag`;
-        daySection.appendChild(count);
-
-        dayEntries.forEach(entry => {
-            const box = document.createElement("div");
-            box.className = "entry";
-
-            const heading = document.createElement("strong");
-            heading.textContent = entry.symptom || "Beschwerde ohne Bezeichnung";
-            box.appendChild(heading);
-
-            const details = [
-                "Uhrzeit: " + (entry.time ? entry.time + " Uhr" : "Keine Angabe"),
-                "Schmerzart: " + (entry.painType || "Keine Angabe"),
-                "Stärke: " + (entry.severity !== undefined && entry.severity !== "" ? entry.severity + " / 10" : "Keine Angabe"),
-                "Dauer: " + (entry.duration || "Keine Angabe"),
-                "Verlauf: " + (entry.course || "Keine Angabe")
-            ];
-
-            if (entry.location) details.push("Körperstelle: " + entry.location);
-            if (entry.side) details.push("Seite: " + entry.side);
-            if (entry.customLocation) details.push("Weitere Beschreibung: " + entry.customLocation);
-            if (entry.musculoskeletalRegion) details.push("Bereich: " + entry.musculoskeletalRegion);
-            if (entry.musculoskeletalArea) details.push("Genauere Stelle: " + entry.musculoskeletalArea);
-            if (entry.musculoskeletalCharacter) details.push("Art der Beschwerden: " + entry.musculoskeletalCharacter);
-            if (entry.musculoskeletalFeatures?.length) details.push("Begleiterscheinungen: " + entry.musculoskeletalFeatures.join(", "));
-            if (entry.musculoskeletalTrigger) details.push("Auftreten: " + entry.musculoskeletalTrigger);
-            if (entry.musculoskeletalPattern) details.push("Häufigkeit / Verlauf: " + entry.musculoskeletalPattern);
-            if (entry.reliefMethods && entry.reliefMethods.length) {
-                details.push("Linderung: " + entry.reliefMethods.join(", "));
-            }
-            if (entry.relief) details.push("Weitere Maßnahme: " + entry.relief);
-            if (entry.reliefEffect) details.push("Wirkung: " + entry.reliefEffect);
-            if (entry.painMeds && entry.painMeds.length) details.push("Schmerzmittel: " + entry.painMeds.map(m => `${m.name}: ${m.amount || "Menge nicht angegeben"} ${m.unit || ""}`).join("; "));
-            if (entry.notes) details.push("Notiz: " + entry.notes);
-
-            details.forEach(detail => {
-                const paragraph = document.createElement("p");
-                paragraph.textContent = detail;
-                box.appendChild(paragraph);
-            });
-
-            const edit = document.createElement("button");
-            edit.type = "button";
-            edit.className = "secondary";
-            edit.textContent = "Eintrag bearbeiten";
-            edit.addEventListener("click", () => editSymptomEntry(entry.id));
-            box.appendChild(edit);
-
-            const remove = document.createElement("button");
-            remove.type = "button";
-            remove.className = "delete";
-            remove.textContent = "Eintrag löschen";
-            remove.addEventListener("click", () => {
-                if (confirm("Möchtest du diesen Eintrag wirklich löschen?")) {
-                    entries = entries.filter(item => item.id !== entry.id);
-                    localStorage.setItem(storageKey, JSON.stringify(entries));
-                    renderEntries();
-                }
-            });
-            box.appendChild(remove);
-            daySection.appendChild(box);
+        const details = [
+            "Schmerzart: " + (entry.painType || "Keine Angabe"),
+            "Stärke: " + (entry.severity !== undefined && entry.severity !== "" ? entry.severity + " / 10" : "Keine Angabe"),
+            "Dauer: " + (entry.duration || "Keine Angabe"),
+            "Verlauf: " + (entry.course || "Keine Angabe")
+        ];
+        if (entry.location) details.push("Körperstelle: " + entry.location);
+        if (entry.side) details.push("Seite: " + entry.side);
+        if (entry.customLocation) details.push("Weitere Beschreibung: " + entry.customLocation);
+        if (entry.musculoskeletalRegion) details.push("Bereich: " + entry.musculoskeletalRegion);
+        if (entry.musculoskeletalArea) details.push("Genauere Stelle: " + entry.musculoskeletalArea);
+        if (entry.musculoskeletalCharacter) details.push("Art der Beschwerden: " + entry.musculoskeletalCharacter);
+        if (entry.musculoskeletalFeatures?.length) details.push("Begleiterscheinungen: " + entry.musculoskeletalFeatures.join(", "));
+        if (entry.musculoskeletalTrigger) details.push("Auftreten: " + entry.musculoskeletalTrigger);
+        if (entry.musculoskeletalPattern) details.push("Häufigkeit / Verlauf: " + entry.musculoskeletalPattern);
+        if (entry.reliefMethods?.length) details.push("Linderung: " + entry.reliefMethods.join(", "));
+        if (entry.relief) details.push("Weitere Maßnahme: " + entry.relief);
+        if (entry.reliefEffect) details.push("Wirkung: " + entry.reliefEffect);
+        if (entry.painMeds?.length) details.push("Schmerzmittel: " + entry.painMeds.map(m => `${m.name}: ${m.amount || "Menge nicht angegeben"} ${m.unit || ""}`).join("; "));
+        if (entry.notes) details.push("Notiz: " + entry.notes);
+        details.forEach(detail => {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = detail;
+            box.appendChild(paragraph);
         });
-
-        container.appendChild(daySection);
+        const time = entry.time || "";
+        const edit = document.createElement("button");
+        edit.type = "button"; edit.className = "secondary"; edit.textContent = "Eintrag bearbeiten";
+        edit.addEventListener("click", () => editSymptomEntry(entry.id));
+        box.appendChild(edit);
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.className = "delete"; remove.textContent = "Eintrag löschen";
+        remove.addEventListener("click", () => {
+            if (confirm("Möchtest du diesen Eintrag wirklich löschen?")) {
+                entries = entries.filter(item => item.id !== entry.id);
+                localStorage.setItem(storageKey, JSON.stringify(entries));
+                renderEntries();
+            }
+        });
+        box.appendChild(remove);
+        appendDateGrouped(container, entry.date, box, time);
     });
 }
 function toggleEntries() {
@@ -6902,8 +7183,53 @@ function saveVaccineEntry(){
  vaccineEntries.sort((a,b)=>(b.date||"").localeCompare(a.date||""));localStorage.setItem(vaccineStorageKey,JSON.stringify(vaccineEntries));editingVaccineId=null;
  ["vaccineName","vaccineDose","vaccineCustom","vaccineEffects","vaccineNotes"].forEach(id=>document.getElementById(id).value="");document.getElementById("vaccineDate").value=crohnicalsToday();renderVaccineEntries();
 }
-function renderVaccineEntries(){const c=document.getElementById("vaccineEntries");if(!c)return;c.replaceChildren();[...vaccineEntries].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(e=>{const box=document.createElement("div");box.className="card";const h=document.createElement("h4");h.textContent=e.date+" · "+e.name;box.appendChild(h);[e.dose,e.effects,e.notes].filter(Boolean).forEach(t=>{const p=document.createElement("p");p.textContent=t;box.appendChild(p);});const edit=document.createElement("button");edit.className="secondary";edit.textContent="Bearbeiten";edit.onclick=()=>{document.getElementById("vaccineName").value=e.name;document.getElementById("vaccineDate").value=e.date;document.getElementById("vaccineDose").value=e.dose||"";document.getElementById("vaccineCustom").value=e.custom||"";document.getElementById("vaccineEffects").value=e.effects||"";document.getElementById("vaccineNotes").value=e.notes||"";editingVaccineId=e.id;};box.appendChild(edit);const del=document.createElement("button");del.className="delete";del.textContent="Löschen";del.onclick=()=>{if(confirm("Diese Impfung löschen?")){vaccineEntries=vaccineEntries.filter(x=>x.id!==e.id);localStorage.setItem(vaccineStorageKey,JSON.stringify(vaccineEntries));renderVaccineEntries();}};box.appendChild(del);c.appendChild(box);});if(!vaccineEntries.length)c.textContent="Noch keine Impfungen eingetragen.";}
+function renderVaccineEntries(){
+ const c=document.getElementById("vaccineEntries");if(!c)return;c.replaceChildren();
+ const sorted=[...vaccineEntries].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+ if(!sorted.length){c.textContent="Noch keine Impfungen eingetragen.";return;}
+ const years=new Map();
+ sorted.forEach(e=>{const year=(e.date||"Ohne Datum").slice(0,4);if(!years.has(year))years.set(year,[]);years.get(year).push(e);});
+ years.forEach((entries,year)=>{
+  const group=document.createElement("details");group.className="card saved-year-group";
+  const summary=document.createElement("summary");summary.innerHTML=`<strong>${year}</strong> <span class="small">· ${entries.length} Einträge</span>`;group.appendChild(summary);
+  entries.forEach(e=>{
+   const box=document.createElement("div");box.className="entry";
+   const h=document.createElement("h4");h.textContent=(e.date||"Datum unbekannt")+" · "+(e.name||"Impfung");box.appendChild(h);
+   [e.dose,e.effects,e.notes].filter(Boolean).forEach(t=>{const p=document.createElement("p");p.textContent=t;box.appendChild(p);});
+   const edit=document.createElement("button");edit.className="secondary";edit.textContent="Bearbeiten";edit.onclick=()=>{document.getElementById("vaccineName").value=e.name;document.getElementById("vaccineDate").value=e.date;document.getElementById("vaccineDose").value=e.dose||"";document.getElementById("vaccineCustom").value=e.custom||"";document.getElementById("vaccineEffects").value=e.effects||"";document.getElementById("vaccineNotes").value=e.notes||"";editingVaccineId=e.id;};box.appendChild(edit);
+   const del=document.createElement("button");del.className="delete";del.textContent="Löschen";del.onclick=()=>{if(confirm("Diese Impfung löschen?")){vaccineEntries=vaccineEntries.filter(x=>x.id!==e.id);localStorage.setItem(vaccineStorageKey,JSON.stringify(vaccineEntries));renderVaccineEntries();}};box.appendChild(del);group.appendChild(box);
+  });c.appendChild(group);
+ });
+}
 function toggleVaccineEntries(){const c=document.getElementById("vaccineEntries");if(!c)return;c.classList.toggle("hidden");if(!c.classList.contains("hidden"))renderVaccineEntries();}
+
+const CROHNICALS_BACKUP_DATE_KEY = "crohnicals_last_successful_backup_v1";
+const CROHNICALS_BACKUP_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
+function updateCrohnicalsBackupReminder() {
+    const el = document.getElementById("crohnicalsBackupReminder");
+    if (!el) return;
+    const stamp = Number(localStorage.getItem(CROHNICALS_BACKUP_DATE_KEY) || 0);
+    if (!stamp) {
+        el.textContent = "Noch keine erfolgreiche Sicherung auf diesem Gerät vermerkt. Bitte erstelle jetzt eine verschlüsselte Sicherung.";
+        return;
+    }
+    const age = Date.now() - stamp;
+    const date = new Date(stamp).toLocaleDateString("de-AT");
+    if (age >= CROHNICALS_BACKUP_REMINDER_MS) {
+        el.textContent = `Letzte Sicherung: ${date}. Sie ist mindestens 7 Tage alt – bitte jetzt eine neue Sicherung erstellen.`;
+    } else {
+        const days = Math.max(1, Math.ceil((CROHNICALS_BACKUP_REMINDER_MS - age) / 86400000));
+        el.textContent = `Letzte erfolgreiche Sicherung: ${date}. Nächste wöchentliche Erinnerung in etwa ${days} Tag(en).`;
+    }
+}
+function markCrohnicalsBackupSuccessful() {
+    localStorage.setItem(CROHNICALS_BACKUP_DATE_KEY, String(Date.now()));
+    updateCrohnicalsBackupReminder();
+}
+function showCrohnicalsUpdateSafety() {
+    alert("Vor jedem Update:\n\n1. Erstelle eine verschlüsselte Crohnicals-Sicherung und prüfe, ob die Datei gespeichert wurde.\n2. Bewahre die bisherige funktionierende index.html als Rückfallversion auf.\n3. Ersetze erst danach die Datei auf GitHub Pages.\n4. Teste Crohnicals am iPhone und PC.\n5. Falls etwas nicht funktioniert, spiele die alte index.html zurück und stelle bei Bedarf die Sicherung wieder her.\n\nWichtig: Die HTML-Datei allein enthält nicht deine lokal gespeicherten Gesundheitsdaten.");
+}
+updateCrohnicalsBackupReminder();
 
 async function exportBackup() {
     const backup = {
@@ -6950,6 +7276,7 @@ appointmentEntries: appointmentEntries,
     link.download = "Crohnicals-Sicherung.json";
     link.click();
     URL.revokeObjectURL(url);
+    markCrohnicalsBackupSuccessful();
 }
 
 async function deriveCrohnicalsBackupKey(password, salt) {
@@ -7025,6 +7352,7 @@ async function exportEncryptedBackup() {
         link.download = "Crohnicals-Sicherung-verschluesselt.crohnicals.enc";
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        markCrohnicalsBackupSuccessful();
         alert("Die verschlüsselte Sicherung wurde erstellt. Bewahre das Passwort getrennt von der Datei auf.");
     } catch (error) {
         console.error("Verschlüsselte Sicherung fehlgeschlagen", error);
@@ -7855,7 +8183,7 @@ document.getElementById("extremeNotes").value = "";
 
     renderExtremeEvents();
     editingExtremeId = null;
-    document.getElementById("extremeFormDetails").open = false;
+    { const el = document.getElementById("extremeFormDetails"); if (el) el.open = false; }
 
     alert("Extremereignis wurde gespeichert.");
 }
@@ -7913,7 +8241,7 @@ function editExtremeEvent(id) {
     document.getElementById("extremeNotes").value = event.notes || "";
 
     editingExtremeId = id;
-    document.getElementById("extremeFormDetails").open = true;
+    { const el = document.getElementById("extremeFormDetails"); if (el) el.open = true; }
 
     document.getElementById("extremeDate").scrollIntoView({
         behavior: "smooth",
@@ -8067,7 +8395,7 @@ secondFeatures: Array.from(
 further: document.getElementById("stoolFurther").value.trim(),
         amount: document.getElementById("stoolAmount").value,
         control: document.getElementById("stoolControl").value,
-        notes: document.getElementById("stoolNotes").value.trim()
+        notes: document.getElementById("stoolNotes")?.value.trim() || ""
     };
 
     if (editingStoolId !== null) {
@@ -8234,14 +8562,15 @@ setCurrentDateTime();
 // Crohnicals: automatische Aktualisierung
 if ("serviceWorker" in navigator) {
     let hadController = !!navigator.serviceWorker.controller;
-
     navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (hadController) {
-            window.location.reload();
+            const bar = document.getElementById("crohnicalsOfflineStatus");
+            if (bar) {
+                bar.innerHTML = '<span>Eine Crohnicals-Aktualisierung ist bereit. Bitte sichere zuerst deine Daten und lade die App dann bewusst neu. </span><button type="button" class="secondary" style="padding:4px 9px;margin:2px" onclick="window.location.reload()">Jetzt neu laden</button>';
+            }
         }
         hadController = true;
     });
-
     window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js")
             .then(registration => registration.update())
@@ -8448,15 +8777,15 @@ function loadLabPdfJs() {
                 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
             resolve(window.pdfjsLib);
         };
-        script.onerror = () => reject(new Error("PDF-Auslesemodul konnte nicht geladen werden. Bitte Internetverbindung prüfen."));
+        script.onerror = () => { labPdfJsPromise = null; reject(new Error("PDF-Auslesemodul konnte nicht geladen werden. Bitte Internetverbindung prüfen.")); };
         document.head.appendChild(script);
     });
     return labPdfJsPromise;
 }
 function clearLabPdfPreview() {
     labPdfSelectionMode = false;
-    document.getElementById("labPdfImportBar").classList.remove("active");
-    document.getElementById("labPdfImportControls").classList.remove("active");
+    const pdfControls = document.getElementById("labPdfImportControls");
+    if (pdfControls) pdfControls.classList.remove("active");
     document.getElementById("labPdfPreview").classList.add("hidden");
     document.getElementById("labPdfStatus").textContent = "";
     document.getElementById("labPdfFile").value = "";
@@ -8538,11 +8867,15 @@ function parseLabPdfRows(pageContents) {
             // Kürzel links, Bezeichnung daneben, danach Ergebnis, Einheit und Referenzbereich.
             // Die Spalten werden anhand der stabilen x-Positionen dieses Layouts gelesen.
             if (!inLabTable || !columns) {
-                const codeItems = line.items.filter(item => item.x < 72);
-                const nameItems = line.items.filter(item => item.x >= 72 && item.x < 180);
-                const resultItems = line.items.filter(item => item.x >= 180 && item.x < 245);
-                const unitItems = line.items.filter(item => item.x >= 245 && item.x < 328);
-                const refItems = line.items.filter(item => item.x >= 328);
+                // Scheibbs-PDFs haben je nach Exportversion unterschiedliche linke
+                // Seitenränder. Die Tabelle dieses Instituts beginnt hier bei x≈88
+                // (ältere Variante bei x≈70). Spaltengrenzen deshalb auf die aktuelle
+                // Variante ausrichten, statt die frühere schmalere Vorlage zu erzwingen.
+                const codeItems = line.items.filter(item => item.x < 125);
+                const nameItems = line.items.filter(item => item.x >= 125 && item.x < 215);
+                const resultItems = line.items.filter(item => item.x >= 215 && item.x < 270);
+                const unitItems = line.items.filter(item => item.x >= 270 && item.x < 340);
+                const refItems = line.items.filter(item => item.x >= 340);
                 const code = codeItems.map(item => item.text).join(" ").trim();
                 let name = nameItems.map(item => item.text).join(" ").trim();
                 // In some Scheibbs PDFs the final syllables of long parameter names
@@ -8660,7 +8993,6 @@ async function readLabPdf() {
         if (!detected.length) {
             status.textContent = "Es wurden keine eindeutig zuordenbaren numerischen Tabellenzeilen gefunden. Das PDF-Layout wird möglicherweise nicht unterstützt. Bitte Werte manuell eintragen.";
             document.getElementById("labPdfPreview").classList.remove("hidden");
-            document.getElementById("manualLabEntry").open = true;
             return;
         }
         const reportDate = extractLabPdfDate(fullText);
@@ -8668,8 +9000,7 @@ async function readLabPdf() {
         document.getElementById("labBatchSource").value = "Sonstiges";
         document.getElementById("labBatchRows").innerHTML = "";
         labPdfSelectionMode = true;
-        labPdfRowsView = "flagged";
-        const standardNames = new Set(["CRP","BSG","Calprotectin","Hämoglobin","Hämatokrit","Erythrozyten","Leukozyten","Thrombozyten","Ferritin","Eisen","Transferrin","Transferrinsättigung","Albumin","Gesamteiweiß","Vitamin B12","Folsäure","Vitamin D","GOT","GPT","GGT","Alkalische Phosphatase","Bilirubin","Kreatinin","eGFR","Harnstoff","Natrium","Kalium","Calcium","Magnesium","Erythroblasten (NRBC) Ratio","Erythroblasten (NRBC) abs.","Bilirubin im Urin"]);
+        labPdfRowsView = "unknown";
         for (const item of detected) {
             addLabBatchRow();
             const rows = document.querySelectorAll("#labBatchRows > .card");
@@ -8695,8 +9026,15 @@ async function readLabPdf() {
                 // Ohne sichere Bezeichnung keinen leeren Laborwert-Datensatz erzeugen.
                 continue;
             }
-            if (standardNames.has(normalizedName)) nameField.value = normalizedName;
-            else { nameField.value = "Sonstiger Laborwert"; target.querySelector(".lab-row-custom-name").value = normalizedName; }
+            // Nur tatsächlich vorhandene Auswahloptionen direkt setzen.
+            // Bekannte Sonderparameter ohne eigene Dropdown-Option laufen über "Sonstiger Laborwert".
+            const hasNamedOption = Array.from(nameField.options).some(option => option.value === normalizedName);
+            if (hasNamedOption) {
+                nameField.value = normalizedName;
+            } else {
+                nameField.value = "Sonstiger Laborwert";
+                target.querySelector(".lab-row-custom-name").value = normalizedName;
+            }
             target.querySelector(".lab-row-value").value = item.value;
             target.querySelector(".lab-row-operator").value = item.operator || "=";
             target.querySelector(".lab-row-unit").value = item.unit;
@@ -8708,16 +9046,17 @@ async function readLabPdf() {
             target.querySelector(".lab-row-reference-high").dispatchEvent(new Event("input"));
             const statusText = target.querySelector(".lab-row-status").textContent;
             const choice = target.querySelector(".lab-import-choice input");
-            choice.checked = statusText === "Zu niedrig" || statusText === "Zu hoch";
-            target.dataset.labImportStatus = choice.checked ? "flagged" : (statusText === "Im Normbereich" ? "normal" : "unknown");
-            target.querySelector(".lab-import-choice span").textContent = choice.checked ? "Auffälliger Wert – zur Übernahme ausgewählt" : (statusText === "Im Normbereich" ? "Im Referenzbereich – optional" : "Nicht sicher bewertet – bitte prüfen");
+            const status = statusText === "Zu niedrig" || statusText === "Zu hoch" ? "flagged" : (statusText === "Im Normbereich" ? "normal" : "unknown");
+            target.dataset.labImportStatus = status;
+            // Priorität: unklare und auffällige Werte automatisch auswählen.
+            choice.checked = status === "flagged" || status === "unknown";
+            target.querySelector(".lab-import-choice span").textContent = status === "flagged" ? "Auffällig – automatisch zur Übernahme ausgewählt" : (status === "normal" ? "Im Referenzbereich – nicht vorausgewählt" : "Unklar – bitte prüfen (automatisch ausgewählt)");
         }
         document.getElementById("labPdfPreview").classList.remove("hidden");
-        document.getElementById("manualLabEntry").open = true;
-        document.getElementById("labPdfImportControls").classList.add("active");
-        document.getElementById("labPdfImportBar").classList.add("active");
+        const pdfControls = document.getElementById("labPdfImportControls");
+        if (pdfControls) pdfControls.classList.add("active");
         updateLabPdfImportSummary();
-        showLabPdfRows("flagged");
+        showLabPdfRows("unknown");
         const dateText = reportDate ? " Befunddatum " + reportDate + " erkannt." : " Befunddatum bitte kontrollieren/eintragen.";
         status.textContent = detected.length + " numerische Tabellenzeilen aus " + pdf.numPages + " PDF-Seite(n) übernommen." + dateText + " " + result.skippedCount + " nicht numerische oder nicht eindeutig zuordenbare Zeilen wurden ausgelassen. Bitte jede Zeile mit dem Original vergleichen; noch nichts gespeichert.";
         document.getElementById("labBatchDate").scrollIntoView({behavior:"smooth",block:"center"});
@@ -8745,10 +9084,41 @@ function showLabPdfRows(mode) {
             : mode === "unknown" ? status !== "unknown"
             : false;
         row.classList.toggle("lab-import-normal-hidden", hide);
+        row.style.display = hide ? "none" : "";
+    });
+    updateLabPdfImportSummary();
+}
+function selectLabPdfRows(mode) {
+    document.querySelectorAll("#labBatchRows > .card").forEach(row => {
+        const checkbox = row.querySelector(".lab-import-selected");
+        if (!checkbox) return;
+        const status = row.dataset.labImportStatus || "unknown";
+        checkbox.checked = mode === "all" || (mode === "priority" && (status === "unknown" || status === "flagged"));
     });
     updateLabPdfImportSummary();
 }
 
+
+function runBristolDayTypeComparison(){
+  const period=document.getElementById('bristolComparePeriod')?.value||'90';
+  const today=crohnicalsToday();let from='';
+  if(period!=='all'){const d=new Date(today+'T12:00:00');d.setDate(d.getDate()-Number(period)+1);from=d.toISOString().slice(0,10);}
+  const diaryByDate=new Map();diaryEntries.forEach(d=>{if(d.date&&d.dayType)diaryByDate.set(d.date,d.dayType);});
+  const groups={};
+  stoolEntries.forEach(item=>{
+    if(!item.date||(from&&item.date<from)||item.date>today)return;
+    const dayType=diaryByDate.get(item.date);if(!dayType)return;
+    const m=String(item.first||'').match(/^\s*([1-7])/);if(!m)return;
+    const g=groups[dayType] ||= {days:new Set(),count:0,types:Array(8).fill(0)};
+    g.days.add(item.date);g.count+=Number(item.count||1);g.types[Number(m[1])]+=Number(item.count||1);
+  });
+  const names=Object.keys(groups).sort((a,b)=>diaryDayTypeLabel(a).localeCompare(diaryDayTypeLabel(b),'de'));
+  const host=document.getElementById('bristolDayTypeChart');if(!host)return;
+  const enough=names.filter(n=>groups[n].days.size>=1&&groups[n].count>0);
+  if(!enough.length){host.innerHTML='<p class="small">Keine verknüpften Stuhl- und Tagesprotokolle im gewählten Zeitraum gefunden. Für einen Vergleich muss die Tagesart am jeweiligen Datum im Tagesprotokoll dokumentiert sein.</p>';return;}
+  const colors=['#8c9ca8','#8cae9c','#c7b36a','#d69a68','#bf7777','#9b83b9','#6c8fb0'];
+  host.innerHTML=enough.map(name=>{const g=groups[name],total=g.types.slice(1).reduce((a,b)=>a+b,0);const bars=g.types.slice(1).map((v,i)=>{const pct=total?Math.round(v/total*100):0;return `<div style="flex:1;min-width:0;text-align:center"><div style="height:120px;display:flex;align-items:end;background:#f0f3f2;border-radius:6px;overflow:hidden"><div title="Bristol ${i+1}: ${v} (${pct} %)" style="width:100%;height:${pct}%;background:${colors[i]};min-height:${v?3:0}px"></div></div><strong style="font-size:12px">${i+1}</strong><div class="small">${pct}%</div></div>`;}).join('');return `<div class="card" style="margin:12px 0"><h4>${diaryDayTypeLabel(name)}</h4><p class="small">${g.days.size} dokumentierte Tage · ${g.count} Stuhlentleerungen (gemäß Anzahl-Feld)</p><div style="display:flex;gap:6px;align-items:end">${bars}</div></div>`;}).join('')+'<p class="small">Die Prozentwerte zeigen die Verteilung der ersten Bristol-Angabe je Tagesart. Unterschiedliche Beobachtungszahlen und fehlende Tagesprotokolle beachten.</p>';
+}
 
 // Eigene, lokal berechnete Mehrfachfilter-Statistik
 const customStatsFieldMap = {
@@ -8825,5 +9195,234 @@ function exportCustomStatsCSV(){
 }
 document.addEventListener('change',e=>{if(e.target?.id==='customStatsPeriod')document.getElementById('customStatsCustomDates').classList.toggle('hidden',e.target.value!=='custom');});
 </script>
+
+<script>
+(function(){
+  const CHECK_KEY='crohnicals_anomaly_last_check_v1';
+  const WEEK_KEY='crohnicals_anomaly_last_weekly_v1';
+  const FINDINGS_KEY='crohnicals_anomaly_findings_v1';
+  const dayLabels={'Arbeit-WN':'Arbeit – Firma','Arbeit-HO':'Arbeit – HO','Arbeit-Dienstreise':'Arbeit – Dienstreise','Frei':'Frei','Urlaub':'Urlaub','Krankenstand':'Krankenstand'};
+  function typeOf(value){const m=String(value||'').match(/^\s*([1-7])/);return m?Number(m[1]):null;}
+  function safeArray(value){return Array.isArray(value)?value:[];}
+  async function makeFindings(){
+    const findings=[];
+    const diary=safeArray(typeof diaryEntries!=="undefined"?diaryEntries:[]);
+    const stools=safeArray(typeof stoolEntries!=="undefined"?stoolEntries:[]);
+    const symptoms=safeArray(typeof entries!=="undefined"?entries:[]);
+    const nutrition=safeArray(typeof nutritionEntries!=="undefined"?nutritionEntries:[]);
+    const daysByType={};
+    diary.forEach(d=>{if(d.date&&d.dayType)(daysByType[d.dayType] ||= new Set()).add(d.date);});
+    const stoolGroups={};
+    stools.forEach(s=>{
+      const type=diary.find(d=>d.date===s.date)?.dayType;
+      if(!type)return;
+      const g=stoolGroups[type] ||= {days:new Set(),count:0,types:{}};
+      g.days.add(s.date);g.count++;
+      [s.first,s.second].forEach(v=>{const t=typeOf(v);if(t){g.types[t]=(g.types[t]||0)+1;}});
+    });
+    const groupNames=Object.keys(stoolGroups).filter(k=>stoolGroups[k].days.size>=5&&stoolGroups[k].count>=10);
+    for(let i=0;i<groupNames.length;i++)for(let j=i+1;j<groupNames.length;j++){
+      const a=stoolGroups[groupNames[i]],b=stoolGroups[groupNames[j]];
+      for(let t=1;t<=7;t++){
+        const pa=(a.types[t]||0)/Math.max(1,Object.values(a.types).reduce((x,y)=>x+y,0));
+        const pb=(b.types[t]||0)/Math.max(1,Object.values(b.types).reduce((x,y)=>x+y,0));
+        const diff=Math.abs(pa-pb);
+        if(diff>=0.20){
+          findings.push({kind:'bristol-daytype',signature:`bristol|${groupNames[i]}|${groupNames[j]}|${t}`,title:`Bristol-Typ ${t}: Unterschied zwischen Tagesarten`,text:`Bei ${dayLabels[groupNames[i]]||groupNames[i]} und ${dayLabels[groupNames[j]]||groupNames[j]} unterscheidet sich der dokumentierte Anteil von Bristol-Typ ${t} um rund ${Math.round(diff*100)} Prozentpunkte.`,basis:`${a.count} bzw. ${b.count} Stuhlprotokolle; mindestens 5 dokumentierte Tage je Gruppe.`,caution:'Beobachteter Unterschied – kein Nachweis einer Ursache.'});
+        }
+      }
+    }
+    // Beschwerden: mittlere dokumentierte Stärke nach Tagesart.
+    const symptomGroups={};
+    symptoms.forEach(x=>{const type=diary.find(d=>d.date===x.date)?.dayType;const v=Number(x.severity);if(!type||!Number.isFinite(v))return;const g=symptomGroups[type] ||= {days:new Set(),values:[]};g.days.add(x.date);g.values.push(v);});
+    const symptomNames=Object.keys(symptomGroups).filter(k=>symptomGroups[k].days.size>=5&&symptomGroups[k].values.length>=10);
+    for(let i=0;i<symptomNames.length;i++)for(let j=i+1;j<symptomNames.length;j++){
+      const a=symptomGroups[symptomNames[i]],b=symptomGroups[symptomNames[j]];
+      const avg=x=>x.values.reduce((p,c)=>p+c,0)/x.values.length;
+      const diff=Math.abs(avg(a)-avg(b));
+      if(diff>=1.5)findings.push({kind:'symptom-severity',signature:`symptom|${symptomNames[i]}|${symptomNames[j]}`,title:'Beschwerdestärke unterscheidet sich nach Tagesart',text:`Die mittlere dokumentierte Beschwerdestärke unterscheidet sich zwischen ${dayLabels[symptomNames[i]]||symptomNames[i]} (${avg(a).toFixed(1)}/10) und ${dayLabels[symptomNames[j]]||symptomNames[j]} (${avg(b).toFixed(1)}/10) um ${diff.toFixed(1)} Punkte.`,basis:`${a.values.length} bzw. ${b.values.length} Beschwerdeeinträge; mindestens 5 dokumentierte Tage je Gruppe.`,caution:'Eintragungs- und Auswahlverhalten können den Vergleich beeinflussen.'});
+    }
+    // Ernährung: Anteil als schlecht bewerteter Verträglichkeit nach Tagesart.
+    const foodGroups={};
+    nutrition.forEach(x=>{const type=diary.find(d=>d.date===x.date)?.dayType;if(!type||!x.tolerance)return;const g=foodGroups[type] ||= {days:new Set(),total:0,poor:0};g.days.add(x.date);g.total++;if(/schlecht/i.test(String(x.tolerance)))g.poor++;});
+    const foodNames=Object.keys(foodGroups).filter(k=>foodGroups[k].days.size>=5&&foodGroups[k].total>=10);
+    for(let i=0;i<foodNames.length;i++)for(let j=i+1;j<foodNames.length;j++){
+      const a=foodGroups[foodNames[i]],b=foodGroups[foodNames[j]],pa=a.poor/a.total,pb=b.poor/b.total,diff=Math.abs(pa-pb);
+      if(diff>=0.20)findings.push({kind:'nutrition-tolerance',signature:`food|${foodNames[i]}|${foodNames[j]}`,title:'Dokumentierte Verträglichkeit unterscheidet sich nach Tagesart',text:`Der Anteil als „schlecht“ bewerteter Ernährungseinträge unterscheidet sich zwischen ${dayLabels[foodNames[i]]||foodNames[i]} (${Math.round(pa*100)} %) und ${dayLabels[foodNames[j]]||foodNames[j]} (${Math.round(pb*100)} %) um ${Math.round(diff*100)} Prozentpunkte.`,basis:`${a.total} bzw. ${b.total} bewertete Ernährungseinträge; mindestens 5 dokumentierte Tage je Gruppe.`,caution:'Das ist kein Nachweis, dass die Tagesart oder ein Lebensmittel Beschwerden verursacht.'});
+    }
+    // RingConn: compare daily aggregates with each user's own baseline and
+    // look for same-day overlap with recorded symptoms or high fatigue.
+    let healthRecords=[];
+    try { healthRecords=typeof getAllHealthRecords==='function' ? await getAllHealthRecords() : []; } catch(e) { healthRecords=[]; }
+    const daily={};
+    safeArray(healthRecords).filter(r=>r && r.source==='RingConn' && r.date && r.metric && r.metric!=='importManifest').forEach(r=>{
+      const metric=String(r.metric); const value=Number(r.numericValue ?? r.value);
+      if(!Number.isFinite(value))return;
+      const key=metric==='sleep'?'sleep':metric;
+      (daily[r.date] ||= {})[key] = value;
+    });
+    const wearableRules=[
+      {key:'restingHeartRate',label:'Ruhepuls erhöht',test:(v,b)=>v>=b+8},
+      {key:'hrv',label:'HRV niedriger',test:(v,b)=>b>0&&v<=b*.75},
+      {key:'sleep',label:'Schlafdauer kürzer',test:v=>v<360},
+      {key:'steps',label:'Schrittzahl niedriger',test:(v,b)=>b>0&&v<=b*.7},
+      {key:'oxygen',label:'Sauerstoffsättigung niedriger',test:(v,b)=>v<=b-3}
+    ];
+    const dates=Object.keys(daily);
+    const fatigueDates=new Set();
+    diary.forEach(d=>{const vals=[d.fatigue,...safeArray(d.measurements).map(m=>m.fatigue)].map(Number).filter(v=>Number.isFinite(v)&&v>=7);if(vals.length)fatigueDates.add(d.date);});
+    const symptomDates=new Set(symptoms.filter(x=>x.date).map(x=>x.date));
+    wearableRules.forEach(rule=>{
+      const vals=dates.map(date=>daily[date][rule.key]).filter(Number.isFinite);
+      if(vals.length<7)return;
+      const baseline=vals.reduce((a,b)=>a+b,0)/vals.length;
+      const flagged=dates.filter(date=>Number.isFinite(daily[date][rule.key])&&rule.test(daily[date][rule.key],baseline));
+      const symptomOverlap=flagged.filter(date=>symptomDates.has(date)).length;
+      const fatigueOverlap=flagged.filter(date=>fatigueDates.has(date)).length;
+      if(flagged.length>=5 && symptomOverlap+fatigueOverlap>=3){
+        findings.push({kind:'ringconn-overlap',signature:`ringconn|${rule.key}|${flagged.length}|${symptomOverlap}|${fatigueOverlap}`,title:`RingConn: ${rule.label} mit zeitlichen Überschneidungen`,text:`An ${flagged.length} Tagen lag ${rule.label.toLowerCase()} nach der verwendeten Vergleichsregel vor. An ${symptomOverlap} dieser Tage wurden auch Beschwerden und an ${fatigueOverlap} Tagen Müdigkeit von mindestens 7/10 dokumentiert.`,basis:`${vals.length} RingConn-Tage mit Messwert; persönlicher Durchschnitt als Vergleichsbasis (${baseline.toFixed(1).replace('.',',')}).`,caution:'Zeitliches gemeinsames Auftreten ist kein Nachweis einer Ursache. Fehlende Messwerte wurden nicht als normale Tage gewertet.'});
+      }
+    });
+    // Repeated lab deviations: only compare the two most recent dated reports.
+    const labs=safeArray(typeof labEntries!=='undefined'?labEntries:[]).filter(b=>b.date&&Array.isArray(b.values)).sort((a,b)=>b.date.localeCompare(a.date));
+    const labDates=[...new Set(labs.map(b=>b.date))].slice(0,2);
+    if(labDates.length===2){
+      const valuesByName={};
+      labs.filter(b=>labDates.includes(b.date)).forEach(b=>b.values.forEach(v=>{
+        const n=Number(String(v.value??'').replace(',','.')); if(!v.name||!Number.isFinite(n))return;
+        const low=Number(v.referenceLow),high=Number(v.referenceHigh);
+        const outside=(v.referenceLow!==''&&v.referenceLow!=null&&Number.isFinite(low)&&n<low)||(v.referenceHigh!==''&&v.referenceHigh!=null&&Number.isFinite(high)&&n>high);
+        (valuesByName[v.name] ||= {})[b.date]=outside;
+      }));
+      Object.entries(valuesByName).forEach(([name,byDate])=>{if(labDates.every(d=>byDate[d]===true))findings.push({kind:'lab-repeat',signature:`lab|${name}|${labDates.join('|')}`,title:`Laborwert wiederholt außerhalb: ${name}`,text:`Der Parameter ${name} lag in beiden letzten datierten Laborbefunden außerhalb des jeweils eingetragenen Referenzbereichs.`,basis:`Verglichene Befunddaten: ${labDates.join(' und ')}.`,caution:'Bitte Referenzbereiche, Einheiten und klinischen Kontext mit dem Arzt prüfen.'});});
+    }
+    // Coverage information makes gaps explicit and avoids presenting unsupported comparisons.
+    const linkedDates=new Set(diary.filter(d=>d.dayType).map(d=>d.date));
+    const linkedStools=stools.filter(s=>linkedDates.has(s.date)).length;
+    const linkedSymptoms=symptoms.filter(s=>linkedDates.has(s.date)).length;
+    const linkedNutrition=nutrition.filter(n=>linkedDates.has(n.date)).length;
+    return {findings,coverage:{diaryDays:linkedDates.size,stools:linkedStools,symptoms:linkedSymptoms,nutrition:linkedNutrition,ringconnDays:dates.length,ringconn:dates.length?`${dates.length} RingConn-Tage mit importierten Tagesaggregaten wurden geprüft.`:'Keine RingConn-Tagesaggregate für die statistische Prüfung gefunden.'}};
+  }
+  function render(result,mode){
+    const host=document.getElementById('crohnicalsAnomalyStatus');if(!host)return;
+    const now=new Date();const stamp=now.toLocaleString('de-AT');
+    const cards=result.findings.length?result.findings.map(f=>`<div class="card" style="margin:10px 0;border-left:4px solid #b68b45"><strong>${f.title}</strong><p>${f.text}</p><p class="small">${f.basis}</p><p class="small"><strong>Einordnung:</strong> ${f.caution}</p></div>`).join(''):'<p>Bei den derzeit unterstützten Vergleichen wurde keine neue ausreichend belegte Auffälligkeit gefunden.</p>';
+    host.innerHTML=`<p class="small">Letzte Prüfung: ${stamp} · ${mode==='weekly'?'Wöchentliche Prüfung':'Prüfung beim Öffnen / manuell'}</p><h4>${result.findings.length} statistische Auffälligkeit(en)</h4>${cards}<details><summary>Datenbasis und Verknüpfbarkeit</summary><p class="small">Tagesprotokoll-Tage mit Tagesart: ${result.coverage.diaryDays}<br>Verknüpfte Stuhlprotokolle: ${result.coverage.stools}<br>Verknüpfte Beschwerdeeinträge: ${result.coverage.symptoms}<br>Verknüpfte Ernährungseinträge: ${result.coverage.nutrition}<br>RingConn-Tage: ${result.coverage.ringconnDays}</p><p class="small">${result.coverage.ringconn}</p></details><p class="small">Geprüft werden Unterschiede nach Tagesart, wiederholt außerhalb liegende Laborwerte sowie zeitliche Überschneidungen von RingConn-Abweichungen mit dokumentierten Beschwerden oder starker Müdigkeit. Ergebnisse sind Hinweise für ein Arztgespräch, keine Diagnosen.</p>`;
+  }
+  window.runCrohnicalsAnomalyCheck=async function(manual){
+    try{
+      const now=Date.now();const lastWeekly=Number(localStorage.getItem(WEEK_KEY)||0);
+      const weeklyDue=!lastWeekly||now-lastWeekly>=7*24*60*60*1000;
+      const mode=weeklyDue?'weekly':'open';
+      const result=await makeFindings();
+      const prior=JSON.parse(localStorage.getItem(FINDINGS_KEY)||'[]');
+      const priorSet=new Set(prior);
+      const fresh=result.findings.filter(f=>!priorSet.has(f.signature));
+      const signatures=result.findings.map(f=>f.signature);
+      localStorage.setItem(FINDINGS_KEY,JSON.stringify(signatures));
+      localStorage.setItem(CHECK_KEY,String(now));
+      if(weeklyDue)localStorage.setItem(WEEK_KEY,String(now));
+      render(result,manual?'manual':mode);
+      if(fresh.length&&!manual){
+        const notice=document.getElementById('crohnicalsAnomalyNotice');
+        if(notice){notice.textContent=`Neue statistische Auffälligkeit(en): ${fresh.length}. Details in Medizinische Chronik → Auffällige Zusammenhänge.`;notice.classList.remove('hidden');}
+      }
+      return result;
+    }catch(error){const host=document.getElementById('crohnicalsAnomalyStatus');if(host)host.textContent='Die automatische Prüfung konnte nicht abgeschlossen werden. Bitte später erneut versuchen.';return null;}
+  };
+  document.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>window.runCrohnicalsAnomalyCheck(false),500);});
+  window.addEventListener('pageshow',()=>{setTimeout(()=>window.runCrohnicalsAnomalyCheck(false),300);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.runCrohnicalsAnomalyCheck(false);});
+  const FEEDBACK_KEY='crohnicals_test_feedback_v1';
+  function readFeedback(){try{const x=JSON.parse(localStorage.getItem(FEEDBACK_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
+  function feedbackEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function renderFeedback(){
+    const host=document.getElementById('crohnicalsFeedbackList');if(!host)return;
+    const notes=readFeedback();
+    if(!notes.length){host.innerHTML='<p class="small">Noch keine Testnotizen gespeichert.</p>';return;}
+    host.innerHTML=notes.map((n,i)=>`<div class="card" style="margin:8px 0;padding:12px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start;"><strong>${feedbackEscape(n.area)}${n.field?' · '+feedbackEscape(n.field):''}</strong><button type="button" onclick="deleteCrohnicalsFeedbackNote(${i})">Löschen</button></div><p style="white-space:pre-wrap;margin:8px 0;">${feedbackEscape(n.text)}</p><p class="small">${feedbackEscape(n.date)}</p></div>`).join('');
+  }
+  window.addCrohnicalsFeedbackNote=function(){
+    const area=document.getElementById('crohnicalsFeedbackArea'),field=document.getElementById('crohnicalsFeedbackField'),input=document.getElementById('crohnicalsFeedbackText'),status=document.getElementById('crohnicalsFeedbackStatus');
+    const note=(input?.value||'').trim();if(!note){if(status)status.textContent='Bitte zuerst eine Anmerkung eingeben.';return;}
+    const notes=readFeedback();notes.push({area:area?.value||'Allgemein / Sonstiges',field:(field?.value||'').trim(),text:note,date:new Date().toLocaleString('de-AT')});
+    localStorage.setItem(FEEDBACK_KEY,JSON.stringify(notes));input.value='';if(field)field.value='';if(status)status.textContent='Anmerkung gespeichert.';renderFeedback();
+  };
+  window.deleteCrohnicalsFeedbackNote=function(index){const notes=readFeedback();if(index<0||index>=notes.length)return;notes.splice(index,1);localStorage.setItem(FEEDBACK_KEY,JSON.stringify(notes));renderFeedback();};
+  window.clearCrohnicalsFeedbackNotes=function(){if(!readFeedback().length)return;if(!confirm('Alle gespeicherten Testnotizen löschen?'))return;localStorage.removeItem(FEEDBACK_KEY);renderFeedback();const s=document.getElementById('crohnicalsFeedbackStatus');if(s)s.textContent='Alle Testnotizen wurden gelöscht.';};
+  window.copyCrohnicalsFeedbackNotes=function(){
+    const notes=readFeedback(),status=document.getElementById('crohnicalsFeedbackStatus');if(!notes.length){if(status)status.textContent='Es gibt noch keine Anmerkungen zum Kopieren.';return;}
+    const out='Crohnicals – Testnotizen und Verbesserungsvorschläge\\n\\n'+notes.map((n,i)=>`${i+1}. ${n.area}${n.field?' – '+n.field:''}\\n${n.text}\\nZeitpunkt: ${n.date}`).join('\\n\\n');
+    const fallback=()=>{const t=document.createElement('textarea');t.value=out;document.body.appendChild(t);t.select();try{document.execCommand('copy');if(status)status.textContent='Alle Anmerkungen wurden kopiert.';}catch(e){if(status)status.textContent='Kopieren nicht möglich. Bitte manuell markieren.';}t.remove();};
+    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(out).then(()=>{if(status)status.textContent='Alle Anmerkungen wurden kopiert.';}).catch(fallback);else fallback();
+  };
+  document.addEventListener('DOMContentLoaded',renderFeedback);renderFeedback();
+})();
+</script>
+
+\n<script>
+(function(){
+  const targets={
+    entries:"entries", stoolEntries:"stoolEntries", diaryEntries:"diaryEntries", weightEntries:"weightEntries",
+    nutritionEntries:"nutritionEntries", nutritionDrinkEntries:"nutritionDrinkEntries", medicationEntries:"medicationEntries",
+    labEntries:"labEntries", clinicEntries:"clinicEntries", historyEntries:"historyEntries", appointmentEntries:"appointmentEntries",
+    documentEntries:"documentEntries", vitalEntries:"vitalEntries", vaccineEntries:"vaccineEntries", cedDiskEntries:"cedDiskEntries",
+    sideEffectEntries:"sideEffectEntries", extremeEntries:"extremeEntries", wearableEntries:"wearableEntries"
+  };
+  const yearOnly=new Set(["medicationEntries"]);
+  const dateRx=/(20\d{2})[-/.](\d{2})[-/.](\d{2})|(\d{2})[.](\d{2})[.](20\d{2})/;
+  const timeRx=/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)(?:\D|$)/;
+  function dateFrom(text){const m=String(text||"").match(dateRx);if(!m)return null;return m[1]?`${m[1]}-${m[2]}-${m[3]}`:`${m[6]}-${m[5]}-${m[4]}`;}
+  function timeFrom(text){const m=String(text||"").match(timeRx);return m?`${m[1].padStart(2,"0")}:${m[2]}`:"";}
+  function directDetails(box){return Array.from(box.children).filter(n=>n.tagName==="DETAILS");}
+  function countChildren(box){return Array.from(box.children).filter(n=>n.nodeType===1&&n.tagName!=="SUMMARY"&&!n.classList.contains("history-count")).length;}
+  function setCount(summary,n){if(!summary)return;summary.querySelector(":scope > .history-count")?.remove();const span=document.createElement("span");span.className="history-count";span.style.cssText="font-size:.85em;font-weight:500;color:var(--muted,#687782);margin-left:8px;white-space:nowrap";span.textContent=`(${n} ${n===1?"Eintrag":"Einträge"})`;summary.appendChild(span);}
+  function annotate(box){
+    const years=directDetails(box); if(!years.length)return;
+    years.forEach(yg=>{
+      const months=directDetails(yg);
+      if(months.length){let yearCount=0;months.forEach(mg=>{const n=countChildren(mg);yearCount+=n;setCount(mg.querySelector(":scope > summary"),n);});setCount(yg.querySelector(":scope > summary"),yearCount);}
+      else setCount(yg.querySelector(":scope > summary"),countChildren(yg));
+    });
+  }
+  function normalize(id){
+    const box=document.getElementById(id);if(!box)return;
+    const years=directDetails(box);
+    if(years.length){
+      if(yearOnly.has(id)){
+        years.forEach(yg=>{
+          const monthGroups=directDetails(yg);
+          if(monthGroups.length){
+            const items=[];
+            monthGroups.forEach(mg=>Array.from(mg.children).filter(n=>n.nodeType===1&&n.tagName!=="SUMMARY").forEach(node=>items.push(node)));
+            monthGroups.forEach(mg=>mg.remove());
+            items.sort((a,b)=>{const da=dateFrom(a.innerText||a.textContent||"")||"0000-00-00";const ta=timeFrom(a.innerText||a.textContent||"");const db=dateFrom(b.innerText||b.textContent||"")||"0000-00-00";const tb=timeFrom(b.innerText||b.textContent||"");return `${db}T${tb}`.localeCompare(`${da}T${ta}`);});
+            items.forEach(node=>yg.appendChild(node));
+          }
+        });
+      }
+      annotate(box);return;
+    }
+    const nodes=Array.from(box.children).filter(n=>n.nodeType===1);
+    if(!nodes.length)return;
+    const parsed=nodes.map(node=>{const t=node.innerText||node.textContent||"";return {node,date:dateFrom(t),time:timeFrom(t)};});
+    if(!parsed.some(x=>x.date))return;
+    parsed.sort((a,b)=>`${b.date||"0000-00-00"}T${b.time||"00:00"}`.localeCompare(`${a.date||"0000-00-00"}T${a.time||"00:00"}`));
+    box.replaceChildren();const groups=new Map();
+    parsed.forEach(x=>{const year=x.date?x.date.slice(0,4):"Ohne Datum";const month=x.date?x.date.slice(0,7):"Ohne Monat";const key=year+(yearOnly.has(id)?"":"|"+month);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);});
+    for(const [key,items] of groups){const parts=key.split("|");const year=parts[0];let yg=box.querySelector(`:scope > details[data-year-key="${year}"]`);if(!yg){yg=document.createElement("details");yg.className="card saved-year-group";yg.dataset.yearKey=year;const ys=document.createElement("summary");ys.textContent=year;yg.appendChild(ys);box.appendChild(yg);}
+      let host=yg;
+      if(!yearOnly.has(id)){const month=parts[1];const mg=document.createElement("details");mg.className="saved-month-details";mg.dataset.monthKey=month;const ms=document.createElement("summary");const ml=month.length===7?new Date(Number(year),Number(month.slice(5,7))-1,1).toLocaleDateString("de-AT",{month:"long"}):month;ms.textContent=ml;mg.appendChild(ms);yg.appendChild(mg);host=mg;}
+      items.forEach(({node,date,time})=>{if(date){const d=document.createElement("div");d.className="saved-entry-date";d.textContent=date.replaceAll("-","/")+(time?" · "+time:"");node.prepend(d);}host.appendChild(node);});
+    }
+    annotate(box);
+  }
+  const renderers=["renderEntries","renderStoolEntries","renderDiaryEntries","renderWeightEntries","renderNutritionEntries","renderMedicationEntries","renderLabEntries","renderClinicEntries","renderHistoryEntries","renderAppointmentEntries","renderDocumentEntries","renderVitalEntries","renderVaccineEntries","renderCedDiskEntries","renderSideEffectEntries","renderExtremeEvents","renderWearableEntries"];
+  function runNormalize(){Object.keys(targets).forEach(normalize);}
+  renderers.forEach(name=>{const original=window[name];if(typeof original!=="function")return;window[name]=function(...args){const result=original.apply(this,args);if(result&&typeof result.then==="function")return result.finally(runNormalize);runNormalize();return result;};});
+  document.addEventListener("DOMContentLoaded",runNormalize);runNormalize();
+})();
+</script>
+
 </body>
 </html>
