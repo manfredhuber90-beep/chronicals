@@ -1806,6 +1806,16 @@ main textarea { min-height:88px; }
 </div>
     </div>
 </details>
+<details class="card stool-secondary-tools" id="medicalChronicleDocuments" style="margin-top:14px;">
+    <summary><strong>MEDIZINISCHE DOKUMENTE – OPERATIONEN, REHA UND BERICHTE</strong></summary>
+    <div style="margin-top:14px;">
+        <p class="small">Direkter Zugriff auf die lokal gespeicherten Originaldokumente. Die Dateien werden hier nicht erneut gespeichert.</p>
+        <div id="medicalChronicleDocumentLinks" aria-live="polite"><p class="small">Dokumente werden geladen …</p></div>
+        <button type="button" class="secondary" onclick="renderMedicalChronicleDocuments()">Dokumentenliste aktualisieren</button>
+        <button type="button" class="primary" onclick="showPage('documents')">Dokumente verwalten / PDF hinzufügen</button>
+    </div>
+</details>
+
 <details class="card stool-secondary-tools" id="medicalChronicleAnalysis" style="margin-top:14px;">
     <summary><strong>VERLAUF UND STATISTIK</strong></summary>
     <div style="margin-top:14px;">
@@ -2096,6 +2106,8 @@ main textarea { min-height:88px; }
         <select id="documentCategory">
             <option>Foto</option>
             <option>Arztbrief</option>
+            <option>Operationsbericht</option>
+            <option>Reha-Bericht</option>
             <option>Laborbefund</option>
             <option>Entlassungsbrief</option>
             <option>Koloskopie / Endoskopie</option>
@@ -5867,6 +5879,7 @@ document.getElementById("appointmentsContainer").classList.toggle(
     page !== "appointments" && page !== "medicalChronicle"
 );
 document.getElementById("medicalChroniclePanels").classList.toggle("hidden", page !== "medicalChronicle");
+if (page === "medicalChronicle") renderMedicalChronicleDocuments();
 document.getElementById("vaccinationsContainer").classList.toggle("hidden", page !== "vaccinations");
 if (page === "vaccinations") {
     const f = document.getElementById("vaccineDate");
@@ -7858,6 +7871,55 @@ async function clearHealthRecords() {
     });
 }
 
+async function renderMedicalChronicleDocuments() {
+    const box = document.getElementById("medicalChronicleDocumentLinks");
+    if (!box) return;
+    box.replaceChildren();
+    try {
+        const records = await getAllDocumentRecords();
+        const wanted = ["Operationsbericht", "Reha-Bericht", "Arztbrief", "Entlassungsbrief"];
+        const selected = (records || []).filter(r => wanted.includes(r.category))
+            .sort((a,b) => (b.date || "").localeCompare(a.date || ""));
+        if (!selected.length) {
+            const p = document.createElement("p");
+            p.className = "small";
+            p.textContent = "Noch keine Operations-, Reha- oder Arztberichte gespeichert.";
+            box.appendChild(p);
+            return;
+        }
+        wanted.forEach(category => {
+            const group = selected.filter(r => r.category === category);
+            if (!group.length) return;
+            const section = document.createElement("div");
+            section.className = "entry";
+            const heading = document.createElement("strong");
+            heading.textContent = `${category} · ${group.length}`;
+            section.appendChild(heading);
+            group.forEach(record => {
+                (record.files || []).forEach(file => {
+                    if (!file.blob) return;
+                    const row = document.createElement("p");
+                    row.style.margin = "8px 0";
+                    const link = document.createElement("a");
+                    const url = URL.createObjectURL(file.blob);
+                    link.href = url;
+                    link.target = "_blank";
+                    link.rel = "noopener";
+                    link.textContent = `${record.date || "Ohne Datum"} · ${record.title || file.name || "Dokument öffnen"} (${file.name || "Datei"})`;
+                    row.appendChild(link);
+                    section.appendChild(row);
+                });
+            });
+            box.appendChild(section);
+        });
+    } catch (error) {
+        const p = document.createElement("p");
+        p.className = "small";
+        p.textContent = "Die lokale Dokumentenliste konnte nicht geladen werden.";
+        box.appendChild(p);
+    }
+}
+
 async function saveDocumentEntry() {
     const selectedFiles = Array.from(document.getElementById("documentFiles").files || []);
     let existing = null;
@@ -7890,6 +7952,7 @@ async function saveDocumentEntry() {
         cancelDocumentEdit();
         renderDocumentEntries();
         alert("Dokument / Foto wurde lokal gespeichert.");
+        if (document.getElementById("medicalChronicleDocumentLinks")) renderMedicalChronicleDocuments();
     } catch (error) {
         alert("Die Dateien konnten nicht gespeichert werden. Möglicherweise ist der Gerätespeicher voll.");
     }
