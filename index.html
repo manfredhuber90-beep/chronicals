@@ -392,6 +392,9 @@ main textarea { min-height:88px; }
     <button class="tile" onclick="showPage('weight')">
     <span>⚖️</span>Gewicht
 </button>
+<button class="tile" onclick="showPage('medication')">
+    <span>💊</span>Medikamente
+</button>
 <button class="tile" onclick="showPage('medicalChronicle')">
     <span>🗂️</span>Medizinische Chronik
 </button>
@@ -413,9 +416,6 @@ main textarea { min-height:88px; }
                     <span>🧪</span>Laborwerte
                 </button>
 
-                <button class="tile" onclick="showPage('medication')">
-                    <span>💊</span>Medikamente
-                </button>
                 <button class="tile" onclick="showPage('documents')">
                     <span>📷</span>Dokumente & Fotos
                 </button>
@@ -429,6 +429,12 @@ main textarea { min-height:88px; }
             </div>
         </div>
     </div>
+</div>
+
+<div class="card" id="cedDiskWeeklyHome" style="margin-top:14px;border-left:5px solid #269B70;">
+  <h3 style="margin-top:0">🎯 Wöchentliche CED-Disk</h3>
+  <p id="cedDiskWeeklyStatus" class="small" aria-live="polite">Erfassungsstatus wird geprüft …</p>
+  <button type="button" class="primary" onclick="showPage('cedDisk')">CED-Disk jetzt ausfüllen</button>
 </div>
 
 <div class="card" style="margin-top:18px;" id="crohnicalsBackupPanel">
@@ -1386,6 +1392,26 @@ main textarea { min-height:88px; }
             <button type="button" class="secondary" onclick="addQuickDrink('Isotonischer Tee',1000)">🫖 Isotonischer Tee · 1.000 ml</button>
             <button type="button" class="secondary" onclick="addQuickDrink('Wasser',200)">💧 Ein Glas Wasser · 200 ml</button>
         </div>
+    </div>
+
+    <div class="card" id="nutritionFavoritesPanel" style="border-left:4px solid #6b9b8e;margin-top:12px;">
+      <h3 style="margin-top:0">⭐ Meine Essens-Favoriten</h3>
+      <p class="small">Speichere häufig gegessene Speisen als persönliche Schnellwahl. Beim Antippen wird ein normaler Ernährungseintrag mit aktueller Uhrzeit angelegt.</p>
+      <div id="nutritionFavoriteButtons" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div>
+      <button type="button" class="secondary" style="margin-top:8px" onclick="repeatLastNutritionEntry()">↻ Letzte Mahlzeit erneut eintragen</button>
+      <details style="margin-top:12px">
+        <summary><strong>Favoriten verwalten</strong></summary>
+        <label for="nutritionFavoriteName">Speise</label>
+        <input id="nutritionFavoriteName" type="text" maxlength="100" placeholder="z. B. Hühnersuppe">
+        <label for="nutritionFavoriteCategory">Kategorie</label>
+        <select id="nutritionFavoriteCategory">
+          <option>Frühstück</option><option>Hauptmahlzeit</option><option>Kleine Mahlzeit</option><option>Sonstiges</option>
+        </select>
+        <label for="nutritionFavoriteAmount">Standardmenge (optional)</label>
+        <input id="nutritionFavoriteAmount" type="text" maxlength="60" placeholder="z. B. 1 Teller oder 250 g">
+        <button type="button" class="primary" onclick="saveNutritionFavorite()">Favorit speichern</button>
+        <div id="nutritionFavoriteManageList" style="margin-top:10px"></div>
+      </details>
     </div>
 
     <label for="nutritionDate">Datum</label>
@@ -5069,6 +5095,7 @@ function saveCedDiskEntry() {
     document.getElementById("cancelCedDiskEdit").classList.add("hidden");
 
     renderCedDiskEntries();
+    updateCedDiskWeeklyStatus();
 
     alert("CED-Disk wurde gespeichert.");
 }
@@ -5757,6 +5784,7 @@ function showPage(page) {
 
     if (page === "home") {
         document.getElementById("home").classList.remove("hidden");
+        updateCedDiskWeeklyStatus();
 
     } else if (page === "symptoms") {
         document.getElementById("symptoms").classList.remove("hidden");
@@ -5799,6 +5827,11 @@ appointments: "Arzt- & Kliniktermine"
             titles[page] || "Mein Bereich";
 
         document.getElementById("otherPage").classList.remove("hidden");
+        if(page === "cedDisk") {
+            updateCedDiskWeeklyStatus();
+            const f=document.getElementById("cedDiskDate");
+            if(f&&!f.value){const n=new Date();f.value=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");}
+        }
         document.getElementById("diaryFormContainer").classList.toggle(
     "hidden",
     page !== "diary"
@@ -5814,6 +5847,13 @@ document.getElementById("nutritionFormContainer").classList.toggle(
     "hidden",
     page !== "nutrition"
 );
+if (page === "nutrition") {
+    renderNutritionFavorites();
+    const now=new Date();
+    const dateEl=document.getElementById("nutritionDate"),timeEl=document.getElementById("nutritionTime");
+    if(dateEl&&!dateEl.value)dateEl.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+    if(timeEl&&!timeEl.value)timeEl.value=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+}
 document.getElementById("cedDiskContainer").classList.toggle(
     "hidden",
     page !== "cedDisk"
@@ -6350,40 +6390,50 @@ function toggleNutritionEntries() {
 }
 function renderNutritionEntries() {
     const container = document.getElementById("nutritionEntries");
+    if (!container) return;
     container.innerHTML = "";
 
-    if (nutritionEntries.length === 0) {
-        container.textContent = "Noch keine Mahlzeiten dokumentiert.";
+    if (!Array.isArray(nutritionEntries) || nutritionEntries.length === 0) {
+        container.textContent = "Noch keine Ernährungseinträge dokumentiert.";
         return;
     }
 
-    const sortedEntries = [...nutritionEntries].sort((a, b) => {
-        return (b.date + (b.time || "")).localeCompare(
-            a.date + (a.time || "")
-        );
+    const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
+    const sorted = [...nutritionEntries].filter(entry => validDate(entry.date)).sort((a, b) =>
+        String(b.date).localeCompare(String(a.date)) || String(b.time || "").localeCompare(String(a.time || ""))
+    );
+    const months = new Map();
+    sorted.forEach(entry => {
+        const monthKey = entry.date.slice(0, 7);
+        if (!months.has(monthKey)) months.set(monthKey, new Map());
+        const days = months.get(monthKey);
+        if (!days.has(entry.date)) days.set(entry.date, { food: [], drinks: [] });
+        const day = days.get(entry.date);
+        const hasFood = !!(entry.meal || entry.description && entry.description !== "Getränke-Schnelleintrag" ||
+            (Array.isArray(entry.foods) && entry.foods.length) || entry.amount || entry.preparation || entry.tolerance);
+        const hasDrink = !!(entry.drink || entry.drinkAmount);
+        if (hasFood) day.food.push(entry);
+        if (hasDrink) day.drinks.push(entry);
+        if (!hasFood && !hasDrink) day.food.push(entry);
     });
 
-    sortedEntries.forEach(entry => {
+    const makeEntryCard = entry => {
         const box = document.createElement("div");
         box.className = "card";
-
-        const title = document.createElement("h3");
-        title.textContent =
-    (entry.meal || "Getränk") +
-    (entry.time ? " (" + entry.time + ")" : "");
+        box.style.margin = "8px 0";
+        const title = document.createElement("h4");
+        title.textContent = (entry.meal || (entry.drink ? "Getränk" : "Eintrag")) + (entry.time ? " · " + entry.time : "");
         box.appendChild(title);
-
         const details = [
-            ["Mahlzeit", entry.description || ""],
+            ["Mahlzeit", entry.description && entry.description !== "Getränke-Schnelleintrag" ? entry.description : ""],
             ["Lebensmittel", Array.isArray(entry.foods) ? entry.foods.join(", ") : ""],
             ["Menge", entry.amount],
             ["Getränk", entry.drink],
-["Trinkmenge", entry.drinkAmount ? entry.drinkAmount + " ml" : ""],
+            ["Trinkmenge", entry.drinkAmount ? entry.drinkAmount + " ml" : ""],
             ["Zubereitung", entry.preparation],
             ["Verträglichkeit", entry.tolerance],
-            ["Notizen", entry.notes]
+            ["Notizen", entry.notes && entry.notes !== "Schnellwahl" ? entry.notes : ""]
         ];
-
         details.forEach(([label, value]) => {
             if (value) {
                 const paragraph = document.createElement("p");
@@ -6391,36 +6441,67 @@ function renderNutritionEntries() {
                 box.appendChild(paragraph);
             }
         });
-
         const edit = document.createElement("button");
         edit.className = "secondary";
         edit.textContent = "Eintrag bearbeiten";
-        edit.addEventListener("click", () => {
-            editNutritionEntry(entry.id);
-        });
+        edit.addEventListener("click", () => editNutritionEntry(entry.id));
         box.appendChild(edit);
-
         const remove = document.createElement("button");
         remove.className = "delete";
         remove.textContent = "Eintrag löschen";
         remove.addEventListener("click", () => {
-            if (confirm("Möchtest du diese Mahlzeit wirklich löschen?")) {
-                nutritionEntries = nutritionEntries.filter(
-                    item => item.id !== entry.id
-                );
-
-                localStorage.setItem(
-                    nutritionStorageKey,
-                    JSON.stringify(nutritionEntries)
-                );
+            if (confirm("Möchtest du diesen Ernährungseintrag wirklich löschen?")) {
+                nutritionEntries = nutritionEntries.filter(item => item.id !== entry.id);
+                localStorage.setItem(nutritionStorageKey, JSON.stringify(nutritionEntries));
                 renderNutritionDrinkTotal();
-
                 renderNutritionEntries();
             }
         });
         box.appendChild(remove);
+        return box;
+    };
 
-        appendDateGrouped(container, entry.date, box);
+    const monthNames = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    months.forEach((days, monthKey) => {
+        const [year, month] = monthKey.split("-").map(Number);
+        const monthDetails = document.createElement("details");
+        monthDetails.className = "saved-month-details";
+        const monthSummary = document.createElement("summary");
+        const foodCount = [...days.values()].reduce((n, day) => n + day.food.length, 0);
+        const drinkCount = [...days.values()].reduce((n, day) => n + day.drinks.length, 0);
+        monthSummary.textContent = `${monthNames[month - 1]} ${year} · ${foodCount} Essen · ${drinkCount} Getränke`;
+        monthDetails.appendChild(monthSummary);
+
+        days.forEach((day, dateKey) => {
+            const dateDetails = document.createElement("details");
+            dateDetails.className = "saved-month-details";
+            dateDetails.style.marginLeft = "8px";
+            const dateSummary = document.createElement("summary");
+            const [y, m, d] = dateKey.split("-");
+            dateSummary.textContent = `${d}.${m}.${y}`;
+            dateDetails.appendChild(dateSummary);
+
+            if (day.food.length) {
+                const foodDetails = document.createElement("details");
+                foodDetails.className = "saved-month-details";
+                const foodSummary = document.createElement("summary");
+                foodSummary.textContent = `Essen (${day.food.length})`;
+                foodDetails.appendChild(foodSummary);
+                day.food.forEach(entry => foodDetails.appendChild(makeEntryCard(entry)));
+                dateDetails.appendChild(foodDetails);
+            }
+            if (day.drinks.length) {
+                const drinkDetails = document.createElement("details");
+                drinkDetails.className = "saved-month-details";
+                const drinkSummary = document.createElement("summary");
+                drinkSummary.textContent = `Getränke (${day.drinks.length})`;
+                drinkDetails.appendChild(drinkSummary);
+                day.drinks.forEach(entry => drinkDetails.appendChild(makeEntryCard(entry)));
+                dateDetails.appendChild(drinkDetails);
+            }
+            monthDetails.appendChild(dateDetails);
+        });
+        container.appendChild(monthDetails);
     });
 }
 function renderNutritionDrinkTotal() {
@@ -7161,6 +7242,63 @@ function toggleEntries() {
     if (!container.classList.contains("hidden")) {
         renderEntries();
     }
+}
+// Persönliche Essens-Favoriten – getrennt von den Ernährungseinträgen gespeichert.
+const nutritionFavoritesStorageKey = "crohnicalsNutritionFavorites_v1";
+let nutritionFavorites = [];
+try { nutritionFavorites = JSON.parse(localStorage.getItem(nutritionFavoritesStorageKey) || "[]"); if (!Array.isArray(nutritionFavorites)) nutritionFavorites = []; } catch(e) { nutritionFavorites = []; }
+function saveNutritionFavorite() {
+  const nameEl=document.getElementById("nutritionFavoriteName"), categoryEl=document.getElementById("nutritionFavoriteCategory"), amountEl=document.getElementById("nutritionFavoriteAmount");
+  const name=(nameEl?.value||"").trim(); if(!name){alert("Bitte einen Speisennamen eingeben.");return;}
+  const category=categoryEl?.value||"Sonstiges", amount=(amountEl?.value||"").trim();
+  const existing=nutritionFavorites.find(x=>(x.name||"").toLocaleLowerCase("de")===name.toLocaleLowerCase("de") && x.category===category);
+  if(existing){existing.amount=amount;}
+  else nutritionFavorites.push({id:Date.now().toString()+Math.random().toString(16).slice(2),name,category,amount});
+  nutritionFavorites.sort((a,b)=>(a.category||"").localeCompare(b.category||"","de")||(a.name||"").localeCompare(b.name||"","de"));
+  localStorage.setItem(nutritionFavoritesStorageKey,JSON.stringify(nutritionFavorites));
+  nameEl.value="";amountEl.value="";renderNutritionFavorites();
+}
+function addNutritionFavorite(id) {
+  const f=nutritionFavorites.find(x=>x.id===id); if(!f)return;
+  const now=new Date(),date=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  nutritionEntries.push({id:Date.now().toString()+Math.random().toString(16).slice(2),date,time,meal:f.category==="Frühstück"?"Frühstück":f.category==="Hauptmahlzeit"?"Mittagessen":"Zwischenmahlzeit",description:f.name,foods:[f.name],amount:f.amount||"",drink:"",drinkAmount:"",preparation:"",tolerance:"",notes:"Über persönliche Essens-Favoriten erfasst"});
+  nutritionEntries.sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.time||"").localeCompare(a.time||""));
+  try{localStorage.setItem(nutritionStorageKey,JSON.stringify(nutritionEntries));renderNutritionEntries();renderNutritionDrinkTotal();alert(f.name+" wurde ins Ernährungsprotokoll übernommen." );}
+  catch(e){alert("Der Eintrag konnte nicht gespeichert werden. Bitte Speicherplatz prüfen.");}
+}
+function repeatLastNutritionEntry(){
+  if(!Array.isArray(nutritionEntries)||!nutritionEntries.length){alert("Noch kein Ernährungseintrag vorhanden.");return;}
+  const last=[...nutritionEntries].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.time||"").localeCompare(a.time||""))[0];
+  const now=new Date(),date=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const copy={...last,id:Date.now().toString()+Math.random().toString(16).slice(2),date,time,notes:[last.notes||"","Als Vorlage erneut eingetragen"].filter(Boolean).join(" · ")};
+  nutritionEntries.push(copy);nutritionEntries.sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.time||"").localeCompare(a.time||""));
+  try{localStorage.setItem(nutritionStorageKey,JSON.stringify(nutritionEntries));renderNutritionEntries();renderNutritionDrinkTotal();alert("Der letzte Ernährungseintrag wurde mit aktueller Uhrzeit erneut eingetragen. Du kannst ihn bei Bedarf bearbeiten.");}catch(e){alert("Der Eintrag konnte nicht gespeichert werden.");}
+}
+function editNutritionFavorite(id){
+  const f=nutritionFavorites.find(x=>x.id===id);if(!f)return;
+  const name=prompt("Speisenname:",f.name);if(name===null)return;if(!name.trim()){alert("Der Speisenname darf nicht leer sein.");return;}
+  const amount=prompt("Standardmenge (optional):",f.amount||"");if(amount===null)return;
+  const category=prompt("Kategorie (Frühstück, Hauptmahlzeit, Kleine Mahlzeit, Sonstiges):",f.category||"Sonstiges");if(category===null)return;
+  const allowed=["Frühstück","Hauptmahlzeit","Kleine Mahlzeit","Sonstiges"];
+  if(!allowed.includes(category.trim())){alert("Bitte eine der angezeigten Kategorien verwenden.");return;}
+  f.name=name.trim();f.amount=amount.trim();f.category=category.trim();localStorage.setItem(nutritionFavoritesStorageKey,JSON.stringify(nutritionFavorites));renderNutritionFavorites();
+}
+function deleteNutritionFavorite(id){const f=nutritionFavorites.find(x=>x.id===id);if(!f)return;if(!confirm("Favorit „"+f.name+"“ löschen? Bereits gespeicherte Ernährungseinträge bleiben erhalten."))return;nutritionFavorites=nutritionFavorites.filter(x=>x.id!==id);localStorage.setItem(nutritionFavoritesStorageKey,JSON.stringify(nutritionFavorites));renderNutritionFavorites();}
+function renderNutritionFavorites(){
+  const buttons=document.getElementById("nutritionFavoriteButtons"),manage=document.getElementById("nutritionFavoriteManageList");if(!buttons||!manage)return;
+  if(!nutritionFavorites.length){buttons.innerHTML='<p class="small">Noch keine Favoriten angelegt. Über „Favoriten verwalten“ kannst du deine Speisen hinzufügen.</p>';manage.innerHTML='<p class="small">Noch keine Favoriten vorhanden.</p>';return;}
+  const groups=["Frühstück","Hauptmahlzeit","Kleine Mahlzeit","Sonstiges"];
+  buttons.innerHTML=groups.map(cat=>{const list=nutritionFavorites.filter(f=>f.category===cat);return list.length?`<div style="grid-column:1/-1"><strong>${cat}</strong><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:6px">${list.map(f=>`<button type="button" class="secondary" onclick="addNutritionFavorite('${f.id}')">🍽️ ${escapeReportText(f.name)}${f.amount?`<br><small>${escapeReportText(f.amount)}</small>`:""}</button>`).join("")}</div></div>`:"";}).join("");
+  manage.innerHTML=nutritionFavorites.map(f=>`<div class="entry" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span><strong>${escapeReportText(f.name)}</strong><br><small>${escapeReportText(f.category)}${f.amount?" · "+escapeReportText(f.amount):""}</small></span><span><button type="button" class="secondary" onclick="editNutritionFavorite('${f.id}')">Bearbeiten</button> <button type="button" class="danger" onclick="deleteNutritionFavorite('${f.id}')">Löschen</button></span></div>`).join("");
+}
+function updateCedDiskWeeklyStatus(){
+  const el=document.getElementById("cedDiskWeeklyStatus");if(!el)return;
+  let entries=[];try{entries=JSON.parse(localStorage.getItem("crohnicalsCedDiskEntries")||"[]");if(!Array.isArray(entries))entries=[];}catch(e){entries=[];}
+  const dates=entries.map(x=>x.date).filter(Boolean).sort();const latest=dates.length?dates[dates.length-1]:"";
+  if(!latest){el.textContent="Noch keine CED-Disk dokumentiert. Bitte die erste wöchentliche Erfassung durchführen.";return;}
+  const d=new Date(latest+"T12:00:00"),today=new Date();today.setHours(12,0,0,0);const age=Math.floor((today-d)/86400000);const label=latest.split("-").reverse().join(".");
+  el.textContent=age<=7?`Letzte Erfassung: ${label}. Die wöchentliche Dokumentation ist aktuell.`:`Letzte Erfassung: ${label}. Seit mehr als 7 Tagen keine neue CED-Disk – bitte bei Gelegenheit aktualisieren.`;
+  el.style.background=age<=7?"#eaf4f2":"#fff3d8";el.style.padding="10px";el.style.borderRadius="8px";
 }
 function addQuickDrink(name, ml) {
     const now=new Date(); const date=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
@@ -8755,6 +8893,7 @@ document.addEventListener('click', event => {
     if (event.target.closest('button')) setTimeout(syncMedicalChoiceChecks, 0);
 });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncMedicalChoiceChecks); else syncMedicalChoiceChecks();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ()=>{renderNutritionFavorites();updateCedDiskWeeklyStatus();}); else {renderNutritionFavorites();updateCedDiskWeeklyStatus();}
 
 // Checkbox-Darstellung für Einzelauswahlfelder in der Medizinischen Chronik.
 document.querySelectorAll('.medical-choice-option').forEach(box => {
