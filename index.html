@@ -7231,6 +7231,15 @@ function showCrohnicalsUpdateSafety() {
 }
 updateCrohnicalsBackupReminder();
 
+
+function crohnicalsBackupDateSuffix() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
 async function exportBackup() {
     const backup = {
         app: "Crohnicals",
@@ -7273,7 +7282,7 @@ appointmentEntries: appointmentEntries,
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Crohnicals-Sicherung.json";
+    link.download = `Crohnicals-Sicherung-${crohnicalsBackupDateSuffix()}.json`;
     link.click();
     URL.revokeObjectURL(url);
     markCrohnicalsBackupSuccessful();
@@ -7349,7 +7358,7 @@ async function exportEncryptedBackup() {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = "Crohnicals-Sicherung-verschluesselt.crohnicals.enc";
+        link.download = `Crohnicals-Sicherung-verschluesselt-${crohnicalsBackupDateSuffix()}.json`;
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         markCrohnicalsBackupSuccessful();
