@@ -1,5 +1,6 @@
 
 <!DOCTYPE html>
+<!-- Crohnicals Master-Kennnummer: CRN-MASTER-20270102-014 | Historische Krankheitsauswertung ergänzt und kompakt dargestellt; Resektionsbilanz mit Kalenderjahr 2014 -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
@@ -327,6 +328,11 @@ main textarea { min-height:88px; }
 .saved-month-details>summary{cursor:pointer;font-weight:600;padding:3px 1px}
 .saved-entry-date{font-size:.84rem;font-weight:700;color:var(--text-secondary,#52656a);margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid var(--border-color,#e1e8e6)}
 
+
+/* Harte Bereichstrennung: Chronik-Unterbereiche sind nur auf der Chronik-Seite sichtbar. */
+#medicalChroniclePanels[hidden] { display: none !important; }
+#medicalChroniclePanels:not(.chronicle-active) > details { display: none !important; }
+#medicalChroniclePanels.chronicle-active > details { display: block; }
 </style>
 <style id="crohnicals-lab-pdf-styles">
 .lab-pdf-preview{margin-top:12px;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px}
@@ -335,6 +341,16 @@ main textarea { min-height:88px; }
 .lab-pdf-row input,.lab-pdf-row select{width:100%;min-width:0}
 .lab-pdf-status{font-size:.9em;margin-top:8px}
 @media(max-width:600px){.lab-pdf-row{grid-template-columns:1fr 1fr}}
+
+.symptom-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.symptom-quick-button{min-height:42px;padding:9px 10px;border:1px solid #cbd9d7;border-radius:9px;background:#f8fbfa;color:#243b45;text-align:left;font-size:14px;font-weight:600;cursor:pointer}
+.symptom-quick-button[aria-pressed="true"]{border:2px solid #398b83;background:#eaf4f2;color:#205e60;padding:8px 9px}
+.symptom-manage-panel,.symptom-detail-accordion{border:1px solid #d5e0de;border-radius:10px;padding:10px;margin:10px 0;background:#fbfdfc}
+.symptom-manage-panel>summary,.symptom-detail-accordion>summary{cursor:pointer;font-weight:600;padding:3px}
+.symptom-detail-content{padding-top:8px}
+.symptom-favorite-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #e1e9e7;padding:8px 0}
+.symptom-favorite-row button{padding:7px 9px;font-size:13px}
+@media(max-width:420px){.symptom-quick-grid{gap:6px}.symptom-quick-button{font-size:13px;min-height:40px;padding:8px}}
 </style>
 </head>
 <body>
@@ -461,8 +477,25 @@ main textarea { min-height:88px; }
         <p class="small">Du kannst mehrere Beschwerden am selben Tag eintragen. Jeder Eintrag bleibt einzeln erhalten.</p>
 
         <form id="symptomForm">
-            <label>Welche Beschwerden liegen vor? (Mehrfachauswahl)</label>
-            <div id="symptomOptions" class="symptom-category-list">
+            <h3 style="margin:0 0 6px">1. Beschwerde-Schnellwahl</h3>
+            <p class="small">Eine Beschwerde pro Eintrag. Tippe auf eine Kachel und ergänze bei Bedarf Stärke und Details.</p>
+            <div id="symptomQuickGrid" class="symptom-quick-grid" aria-label="Beschwerde auswählen"></div>
+            <details class="symptom-manage-panel">
+              <summary><strong>⚙️ Eigene Beschwerden verwalten</strong></summary>
+              <p class="small">Eigene Begriffe bleiben lokal gespeichert. Beim Hinzufügen wird eine statistische Gruppe vorgeschlagen, die du kontrollieren kannst.</p>
+              <label for="symptomFavoriteName">Eigene Beschwerde</label>
+              <input id="symptomFavoriteName" maxlength="100" placeholder="Beschwerdebezeichnung">
+              <label for="symptomFavoriteCategory">Statistische Beschwerdegruppe</label>
+              <select id="symptomFavoriteCategory">
+                <option>Bauchschmerzen</option><option>Analbeschwerden</option><option>Übelkeit</option><option>Erbrechen</option><option>Kopfschmerzen</option><option>Muskel- / Sehnenbeschwerden</option><option>Gelenkbeschwerden</option><option>Augenbeschwerden</option><option>Andere Beschwerden</option>
+              </select>
+              <label for="symptomFavoriteTopGroup">Übergeordnete Kategorie</label>
+              <select id="symptomFavoriteTopGroup"><option>Magen-Darm</option><option>Bewegungsapparat</option><option>Augen</option><option>Neurologisch</option><option>Sonstige</option></select>
+              <button type="button" class="secondary" onclick="saveSymptomFavorite()">+ Zur Schnellwahl hinzufügen</button>
+              <div id="symptomFavoriteManageList" style="margin-top:8px"></div>
+            </details>
+            <div id="symptomSelectedSummary" class="small" aria-live="polite">Noch keine Beschwerde ausgewählt.</div>
+            <div id="legacySymptomOptions" style="display:none" aria-hidden="true"><div id="symptomOptions" class="symptom-category-list">
                 <details class="symptom-category" open>
                     <summary>Bauch & Verdauung</summary>
                     <div class="choice-checkbox-grid">
@@ -497,6 +530,132 @@ main textarea { min-height:88px; }
                         <label><input type="checkbox" class="symptom-option" value="Muskelschmerzen"> Muskelschmerzen</label>
                         <label><input type="checkbox" class="symptom-option" value="Sehnenbeschwerden"> Sehnenbeschwerden</label>
                     </div>
+                    
+                </details>
+                <details class="symptom-category">
+                    <summary>Kopf, Augen & Sinne</summary>
+                    <div class="choice-checkbox-grid">
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Blitze)"> Sehstörung (Blitze)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (verschwommen)"> Sehstörung (verschwommen)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (dunkle Flecken)"> Sehstörung (dunkle Flecken)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Flimmern)"> Sehstörung (Flimmern)</label>
+                        <label><input type="checkbox" class="symptom-option" value="Augendruck"> Augendruck</label>
+                        <label><input type="checkbox" class="symptom-option" value="Augendruck sehr hoch"> Augendruck sehr hoch</label>
+                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen"> Kopfschmerzen</label>
+                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen extrem"> Kopfschmerzen extrem</label>
+                        <label><input type="checkbox" class="symptom-option" value="Schwindel"> Schwindel</label>
+                    </div>
+                </details>
+                <details class="symptom-category">
+                    <summary>Allgemein & Sonstige Beschwerden</summary>
+                    <div class="choice-checkbox-grid">
+                        <label><input type="checkbox" class="symptom-option" value="Belegte Stimme – sehr heiser"> Belegte Stimme – sehr heiser</label>
+                        <label><input type="checkbox" class="symptom-option" value="Unwohlsein"> Unwohlsein</label>
+                        <label><input type="checkbox" class="symptom-option" value="Müdigkeit / Erschöpfung"> Müdigkeit / Erschöpfung</label>
+                        <label><input type="checkbox" class="symptom-option" value="Herzklopfen"> Herzklopfen</label>
+                        <label><input type="checkbox" class="symptom-option" value="Andere"> Andere Beschwerde</label>
+                    </div>
+                </details>
+            </div>
+<input type="hidden" id="customSymptom" value="">
+<select id="symptomPrimaryChoice"><option value="">Hauptbeschwerde auswählen</option></select>
+</div>
+
+            <label for="date">Datum</label>
+            <input type="date" id="date" required>
+
+            <label for="time">Uhrzeit</label>
+            <input type="time" id="time" required>
+
+            <details class="symptom-category symptom-detail-accordion"><summary><strong>4. Weitere Details</strong></summary><div class="symptom-detail-content">
+<label for="location">Körperstelle</label>
+<select id="location">
+    <option value="">Bitte auswählen</option>
+    <option>Bauch rechts</option>
+    <option>Bauch links</option>
+    <option>Analbereich</option>
+    <option>Kopf</option>
+    <option>Schulter</option>
+    <option>Oberarm</option>
+    <option>Ellbogen</option>
+    <option>Unterarm</option>
+    <option>Handgelenk</option>
+    <option>Hand</option>
+    <option>Finger</option>
+    <option>Hüfte</option>
+    <option>Oberschenkel</option>
+    <option>Knie</option>
+    <option>Unterschenkel</option>
+    <option>Sprunggelenk</option>
+    <option>Fuß</option>
+    <option>Achillessehne</option>
+    <option>Rücken</option>
+    <option>Andere Körperstelle</option>
+</select>
+
+<label for="side">Welche Seite?</label>
+<select id="side">
+    <option value="">Keine Angabe</option>
+    <option>Links</option>
+    <option>Rechts</option>
+    <option>Beidseitig</option>
+    <option>Nicht zutreffend</option>
+</select>
+
+
+<label for="painType">Wie fühlt sich der Schmerz an?</label>
+<select id="painType">
+    <option value="">Keine Angabe</option>
+    <option>Druckschmerz</option>
+    <option>Druckgefühl</option>
+    <option>Stechend</option>
+    <option>Ziehend</option>
+    <option>Brennend</option>
+    <option>Dumpf</option>
+    <option>Krampfartig</option>
+    <option>Pochen</option>
+    <option>Pochend</option>
+    <option>Wund / gereizt</option>
+    <option>Schwer zu beschreiben</option>
+    <option>Andere Art</option>
+</select>
+
+            </div></details>
+
+            <h3 style="margin:16px 0 6px">2. Beschwerdestärke</h3>
+            <label for="severity">Wie stark ist die Beschwerde? (0–10)</label>
+            <input type="range" id="severity" min="0" max="10" value="5">
+            <div>Stärke: <span id="severityNumber">5</span> / 10</div>
+
+
+            <h3 style="margin:16px 0 6px">3. Verlauf</h3>
+            <label for="course">Wie verläuft die Beschwerde?</label>
+            <select id="course">
+                <option value="Kommt und geht">Kommt und geht</option>
+                <option value="Gleichbleibend">Gleichbleibend</option>
+                <option value="Wird stärker">Wird stärker</option>
+                <option value="Wird schwächer">Wird schwächer</option>
+                <option value="Plötzlich aufgetreten">Plötzlich aufgetreten</option>
+            </select>
+
+
+
+
+            <details class="symptom-category symptom-detail-accordion"><summary><strong>4. Weitere Angaben, Linderung und Medikamente</strong></summary><div class="symptom-detail-content">
+            <label for="duration">Wie lange dauert sie ungefähr?</label>
+            <select id="duration">
+                <option value="Wenige Minuten">Wenige Minuten</option>
+                <option value="Etwa 30 Minuten">Etwa 30 Minuten</option>
+                <option value="1–2 Stunden">1–2 Stunden</option>
+                <option value="Mehrere Stunden">Mehrere Stunden</option>
+                <option value="Den ganzen Tag">Den ganzen Tag</option>
+                <option value="Kommt und geht">Kommt und geht</option>
+                <option value="Unbekannt">Weiß ich nicht</option>
+            </select>
+
+<label for="customLocation">Weitere Beschreibung (optional)</label>
+<input id="customLocation" placeholder="Genauere Stelle beschreiben">
+
                     <details id="jointMuscleDetails" class="symptom-category">
     <summary>Gelenke, Muskeln & Sehnen – genauere Angaben für die Auswertung</summary>
     <p class="small">Diese Angaben helfen, wiederkehrende Stellen und Begleiterscheinungen später gezielt auszuwerten.</p>
@@ -574,129 +733,6 @@ main textarea { min-height:88px; }
         <option>Bleibt an derselben Stelle</option>
     </select>
 </details>
-                </details>
-                <details class="symptom-category">
-                    <summary>Kopf, Augen & Sinne</summary>
-                    <div class="choice-checkbox-grid">
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Blitze)"> Sehstörung (Blitze)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (verschwommen)"> Sehstörung (verschwommen)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (dunkle Flecken)"> Sehstörung (dunkle Flecken)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Sehstörung (Flimmern)"> Sehstörung (Flimmern)</label>
-                        <label><input type="checkbox" class="symptom-option" value="Augendruck"> Augendruck</label>
-                        <label><input type="checkbox" class="symptom-option" value="Augendruck sehr hoch"> Augendruck sehr hoch</label>
-                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen"> Kopfschmerzen</label>
-                        <label><input type="checkbox" class="symptom-option" value="Kopfschmerzen extrem"> Kopfschmerzen extrem</label>
-                        <label><input type="checkbox" class="symptom-option" value="Schwindel"> Schwindel</label>
-                    </div>
-                </details>
-                <details class="symptom-category">
-                    <summary>Allgemein & Sonstige Beschwerden</summary>
-                    <div class="choice-checkbox-grid">
-                        <label><input type="checkbox" class="symptom-option" value="Belegte Stimme – sehr heiser"> Belegte Stimme – sehr heiser</label>
-                        <label><input type="checkbox" class="symptom-option" value="Unwohlsein"> Unwohlsein</label>
-                        <label><input type="checkbox" class="symptom-option" value="Müdigkeit / Erschöpfung"> Müdigkeit / Erschöpfung</label>
-                        <label><input type="checkbox" class="symptom-option" value="Herzklopfen"> Herzklopfen</label>
-                        <label><input type="checkbox" class="symptom-option" value="Andere"> Andere Beschwerde</label>
-                    </div>
-                </details>
-            </div>
-            <p id="symptomMultiHelp" class="small">Wähle mehrere Beschwerden aus. Die folgenden Detailangaben werden nur der ausgewählten Hauptbeschwerde zugeordnet.</p>
-            <div class="card" style="border-left:4px solid #5b8f89;margin:12px 0;">
-              <label for="symptomPrimaryChoice"><strong>Hauptbeschwerde – erhält die folgenden Zusatzangaben</strong></label>
-              <select id="symptomPrimaryChoice"><option value="">Zuerst Beschwerden auswählen</option></select>
-              <p class="small">Alle weiteren ausgewählten Beschwerden werden separat und ohne diese Zusatzangaben gespeichert. Du kannst sie später einzeln bearbeiten.</p>
-            </div>
-            
-
-            <label for="customSymptom">Andere Beschwerde (falls ausgewählt)</label>
-            <input id="customSymptom" placeholder="Beschwerde beschreiben">
-
-            <label for="date">Datum</label>
-            <input type="date" id="date" required>
-
-            <label for="time">Uhrzeit</label>
-            <input type="time" id="time" required>
-
-<label for="location">Körperstelle</label>
-<select id="location">
-    <option value="">Bitte auswählen</option>
-    <option>Bauch rechts</option>
-    <option>Bauch links</option>
-    <option>Analbereich</option>
-    <option>Kopf</option>
-    <option>Schulter</option>
-    <option>Oberarm</option>
-    <option>Ellbogen</option>
-    <option>Unterarm</option>
-    <option>Handgelenk</option>
-    <option>Hand</option>
-    <option>Finger</option>
-    <option>Hüfte</option>
-    <option>Oberschenkel</option>
-    <option>Knie</option>
-    <option>Unterschenkel</option>
-    <option>Sprunggelenk</option>
-    <option>Fuß</option>
-    <option>Achillessehne</option>
-    <option>Rücken</option>
-    <option>Andere Körperstelle</option>
-</select>
-
-<label for="side">Welche Seite?</label>
-<select id="side">
-    <option value="">Keine Angabe</option>
-    <option>Links</option>
-    <option>Rechts</option>
-    <option>Beidseitig</option>
-    <option>Nicht zutreffend</option>
-</select>
-
-
-<label for="painType">Wie fühlt sich der Schmerz an?</label>
-<select id="painType">
-    <option value="">Keine Angabe</option>
-    <option>Druckschmerz</option>
-    <option>Stechend</option>
-    <option>Ziehend</option>
-    <option>Brennend</option>
-    <option>Dumpf</option>
-    <option>Krampfartig</option>
-    <option>Pochen</option>
-    <option>Pochend</option>
-    <option>Wund / gereizt</option>
-    <option>Schwer zu beschreiben</option>
-    <option>Andere Art</option>
-</select>
-
-            <label for="severity">Wie stark ist die Beschwerde? (0–10)</label>
-            <input type="range" id="severity" min="0" max="10" value="5">
-            <div>Stärke: <span id="severityNumber">5</span> / 10</div>
-
-            <label for="duration">Wie lange dauert sie ungefähr?</label>
-            <select id="duration">
-                <option value="Wenige Minuten">Wenige Minuten</option>
-                <option value="Etwa 30 Minuten">Etwa 30 Minuten</option>
-                <option value="1–2 Stunden">1–2 Stunden</option>
-                <option value="Mehrere Stunden">Mehrere Stunden</option>
-                <option value="Den ganzen Tag">Den ganzen Tag</option>
-                <option value="Kommt und geht">Kommt und geht</option>
-                <option value="Unbekannt">Weiß ich nicht</option>
-            </select>
-
-            <label for="course">Wie verläuft die Beschwerde?</label>
-            <select id="course">
-                <option value="Kommt und geht">Kommt und geht</option>
-                <option value="Gleichbleibend">Gleichbleibend</option>
-                <option value="Wird stärker">Wird stärker</option>
-                <option value="Wird schwächer">Wird schwächer</option>
-                <option value="Plötzlich aufgetreten">Plötzlich aufgetreten</option>
-            </select>
-
-
-
-
-<label for="customLocation">Weitere Beschreibung (optional)</label>
-<input id="customLocation" placeholder="Genauere Stelle beschreiben">
 
 
             <details class="symptom-category">
@@ -734,8 +770,10 @@ main textarea { min-height:88px; }
             <label for="notes">Weitere Notizen</label>
             <textarea id="notes" placeholder="Was möchtest du noch festhalten?"></textarea>
 
+            </div></details>
             <br><br>
-            <button class="primary" type="submit">Eintrag speichern</button>
+            <button class="primary" type="submit">Beschwerde speichern</button>
+            <p class="small">Nach dem Speichern kannst du bei Bedarf direkt eine weitere Beschwerde einzeln erfassen.</p>
         </form>
 
         <div class="symptom-category-list">
@@ -832,10 +870,18 @@ main textarea { min-height:88px; }
         <label for="stoolDate">Datum</label>
         <input type="date" id="stoolDate">
 
-        <label for="stoolTime">Uhrzeit</label>
-        <input type="time" id="stoolTime">
-        <label for="stoolEndTime">Ende des Stuhlgangs (optional)</label>
-<input type="time" id="stoolEndTime">
+        <div class="stool-time-row" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin-top:12px;">
+            <div style="min-width:0;">
+                <label for="stoolTime">Beginn</label>
+                <input type="time" id="stoolTime" style="width:100%;box-sizing:border-box;">
+                <small style="display:block;color:var(--muted,#666);margin-top:4px;">Wird automatisch eingetragen</small>
+            </div>
+            <div style="min-width:0;">
+                <label for="stoolEndTime">Ende (optional)</label>
+                <input type="time" id="stoolEndTime" style="width:100%;box-sizing:border-box;">
+                <small style="display:block;color:var(--muted,#666);margin-top:4px;">Kann später ergänzt werden</small>
+            </div>
+        </div>
 
         <details class="stool-section-details">
             <summary><strong>Erster Abschnitt – Konsistenz und Merkmale</strong></summary>
@@ -1369,32 +1415,42 @@ main textarea { min-height:88px; }
     <div class="card nutrition-quick-actions">
         <h3 style="margin-top:0">Getränke-Schnellwahl</h3>
         <p class="small">Einmal antippen genügt: Der Eintrag wird sofort mit aktueller Uhrzeit gespeichert. Weitere Schnellwahlen können hier später ergänzt werden.</p>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
-            <button type="button" class="secondary" onclick="addQuickDrink('Espresso',60)">☕ Espresso · 60 ml</button>
-            <button type="button" class="secondary" onclick="addQuickDrink('Isotonischer Tee',1000)">🫖 Isotonischer Tee · 1.000 ml</button>
-            <button type="button" class="secondary" onclick="addQuickDrink('Wasser',200)">💧 Ein Glas Wasser · 200 ml</button>
-        </div>
+        <div id="nutritionDrinkFavoriteButtons" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
     </div>
 
-    <div class="card" id="nutritionFavoritesPanel" style="border-left:4px solid #6b9b8e;margin-top:12px;">
-      <h3 style="margin-top:0">⭐ Meine Essens-Favoriten</h3>
-      <p class="small">Speichere häufig gegessene Speisen als persönliche Schnellwahl. Beim Antippen wird ein normaler Ernährungseintrag mit aktueller Uhrzeit angelegt.</p>
-      <div id="nutritionFavoriteButtons" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div>
-      <button type="button" class="secondary" style="margin-top:8px" onclick="repeatLastNutritionEntry()">↻ Letzte Mahlzeit erneut eintragen</button>
-      <details style="margin-top:12px">
-        <summary><strong>Favoriten verwalten</strong></summary>
-        <label for="nutritionFavoriteName">Speise</label>
-        <input id="nutritionFavoriteName" type="text" maxlength="100" placeholder="z. B. Hühnersuppe">
-        <label for="nutritionFavoriteCategory">Kategorie</label>
-        <select id="nutritionFavoriteCategory">
-          <option>Frühstück</option><option>Hauptmahlzeit</option><option>Kleine Mahlzeit</option><option>Sonstiges</option>
-        </select>
-        <label for="nutritionFavoriteAmount">Standardmenge (optional)</label>
-        <input id="nutritionFavoriteAmount" type="text" maxlength="60" placeholder="z. B. 1 Teller oder 250 g">
-        <button type="button" class="primary" onclick="saveNutritionFavorite()">Favorit speichern</button>
-        <div id="nutritionFavoriteManageList" style="margin-top:10px"></div>
-      </details>
-    </div>
+    <details class="card nutrition-favorites-accordion" style="margin-top:12px">
+      <summary><strong>⭐ Favoriten-Schnellwahl</strong></summary>
+      <div class="card nutrition-quick-actions" style="margin-top:10px">
+        <h4 style="margin-top:0">🍽️ Essens-Favoriten</h4>
+        <p class="small">Einmal antippen genügt: Der Favorit wird sofort mit aktueller Uhrzeit als Ernährungseintrag gespeichert.</p>
+        <div id="nutritionFavoriteButtons" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px"></div>
+        <details style="margin-top:12px">
+          <summary><strong>Essens-Favoriten verwalten</strong></summary>
+          <label for="nutritionFavoriteName">Speise</label>
+          <input id="nutritionFavoriteName" type="text" maxlength="100" placeholder="z. B. Hühnersuppe">
+          <label for="nutritionFavoriteCategory">Kategorie</label>
+          <select id="nutritionFavoriteCategory"><option>Frühstück</option><option>Hauptmahlzeit</option><option>Kleine Mahlzeit</option><option>Sonstiges</option></select>
+          <label for="nutritionFavoriteAmount">Standardmenge (optional)</label>
+          <input id="nutritionFavoriteAmount" type="text" maxlength="60" placeholder="z. B. 1 Teller oder 250 g">
+          <button type="button" class="primary" onclick="saveNutritionFavorite()">Essens-Favorit speichern</button>
+          <div id="nutritionFavoriteManageList" style="margin-top:10px"></div>
+        </details>
+        <button type="button" class="secondary" style="margin-top:10px" onclick="repeatLastNutritionEntry()">↻ Letzte Mahlzeit erneut eintragen</button>
+      </div>
+      <div class="card nutrition-quick-actions" style="margin-top:10px">
+        <h4 style="margin-top:0">🥤 Getränke-Favoriten verwalten</h4>
+        <p class="small">Hier kannst du deine Getränke-Schnellwahlen hinzufügen, bearbeiten oder entfernen. Sie erscheinen oben automatisch in der Getränke-Schnellwahl.</p>
+        <details style="margin-top:12px">
+          <summary><strong>Getränke-Favoriten bearbeiten</strong></summary>
+          <label for="nutritionDrinkFavoriteName">Getränk</label>
+          <input id="nutritionDrinkFavoriteName" type="text" maxlength="100" placeholder="z. B. Kamillentee">
+          <label for="nutritionDrinkFavoriteAmount">Standardmenge in ml</label>
+          <input id="nutritionDrinkFavoriteAmount" type="number" min="1" step="1" placeholder="z. B. 250">
+          <button type="button" class="primary" onclick="saveNutritionDrinkFavorite()">Getränke-Favorit speichern</button>
+          <div id="nutritionDrinkFavoriteManageList" style="margin-top:10px"></div>
+        </details>
+      </div>
+    </details>
 
     <label for="nutritionDate">Datum</label>
     <input type="date" id="nutritionDate">
@@ -1402,7 +1458,8 @@ main textarea { min-height:88px; }
     <label for="nutritionTime">Uhrzeit</label>
     <input type="time" id="nutritionTime">
 
-    <div class="card" style="border-left:4px solid #6b9b8e;margin-top:12px;"><h4>🍽️ Essen</h4>
+    <details class="card" style="border-left:4px solid #6b9b8e;margin-top:12px;">
+    <summary><strong>🍽️ Essen – Normaleintrag</strong></summary><div style="margin-top:10px">
     <label for="nutritionMeal">Mahlzeit</label>
     <select id="nutritionMeal">
         <option value="">Bitte auswählen</option>
@@ -1425,8 +1482,9 @@ main textarea { min-height:88px; }
 
     <label for="nutritionAmount">Portionsgröße</label>
     <input type="text" id="nutritionAmount" placeholder="z. B. normale Portion">
-    </div>
-    <div class="card" style="border-left:4px solid #6b8da8;margin-top:12px;"><h4>🥤 Getränke</h4>
+    </div></details>
+    <details class="card" style="border-left:4px solid #6b8da8;margin-top:12px;">
+    <summary><strong>🥤 Getränke – Normaleintrag</strong></summary><div style="margin-top:10px">
 <label for="nutritionDrink">Getränkeart (optional)</label>
 <select id="nutritionDrink">
     <option value="">Kein Getränk / nicht angegeben</option>
@@ -1464,9 +1522,9 @@ main textarea { min-height:88px; }
     <label for="nutritionPreparation">Zubereitung (optional)</label>
     <input type="text" id="nutritionPreparation"
         placeholder="z. B. gekocht, gebraten, roh">
-    </div>
+    </div></details>
 
-    <h3>Verträglichkeit</h3>
+    <details class="card" style="margin-top:12px"><summary><strong>💚 Verträglichkeit</strong></summary><div style="margin-top:10px">
 
     <label for="nutritionTolerance">Wie hast du die Mahlzeit vertragen?</label>
     <select id="nutritionTolerance">
@@ -1480,15 +1538,16 @@ main textarea { min-height:88px; }
     <label for="nutritionNotes">Besonderheiten und Notizen</label>
     <textarea id="nutritionNotes" rows="3"
         placeholder="Weitere Beobachtungen ..."></textarea>
+    </div></details>
 
     <button type="button" class="primary"
         onclick="saveNutritionEntry()">
         Mahlzeit speichern
     </button>
-<h3>Meine tägliche Trinkmenge</h3>
+<h3>Heute bereits getrunken</h3>
 
 <div class="card">
-    <p>Heute bisher getrunken:</p>
+    <p>Getrunkene Gesamtmenge heute:</p>
     <h2 id="nutritionTodayDrinkTotal">0 ml</h2>
 </div>
 <div class="card">
@@ -1631,17 +1690,19 @@ main textarea { min-height:88px; }
 
 </div>
 
-<div id="medicalChroniclePanels" class="hidden">
+<div id="medicalChroniclePanels" class="hidden chronicle-inactive" hidden>
+
 
 <details class="card stool-secondary-tools" id="medicalChronicleAppointments" style="margin-top:14px;">
-    <summary><strong>NEUER TERMIN</strong></summary>
+    <summary><strong>MEINE ARZTTERMINE UND ARZTBESUCHE</strong></summary>
     <div style="margin-top:14px;">
-<div id="appointmentsContainer" class="hidden">
-
-    <h3>Termine</h3>
+        <p class="small">Von der Terminplanung über deine vorbereiteten Fragen bis zum abgeschlossenen Besuch mit Ambulanzbericht – alles an einer Stelle.</p>
+<details class="card" id="plannedAppointmentsPanel" style="margin-top:12px;">
+    <summary><strong>1. Geplante Arzttermine</strong></summary>
+<div id="appointmentsContainer" class="hidden" style="margin-top:12px;">
 
     <div class="card">
-        <h4>Neuen Termin erfassen</h4>
+        <h4>Neuen Arzttermin eintragen</h4>
 
         <label for="appointmentDate">Datum</label>
         <input type="date" id="appointmentDate">
@@ -1671,11 +1732,29 @@ main textarea { min-height:88px; }
         <label>Terminart</label>
 <div class="choice-checkbox-grid medical-choice-grid" data-choice-for="appointmentType"><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Kontrolltermin" checked> Kontrolltermin</label><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Erstgespräch"> Erstgespräch</label><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Akuttermin"> Akuttermin</label><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Laborbesprechung"> Laborbesprechung</label><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Untersuchung"> Untersuchung</label><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Infusion / Therapie"> Infusion / Therapie</label><label><input type="checkbox" class="medical-choice-option" data-choice-group="appointmentType" value="Sonstiges"> Sonstiges</label></div>
 <select id="appointmentType" style="display:none" aria-hidden="true"><option value="">Bitte auswählen</option><option value="Kontrolltermin">Kontrolltermin</option><option value="Erstgespräch">Erstgespräch</option><option value="Akuttermin">Akuttermin</option><option value="Laborbesprechung">Laborbesprechung</option><option value="Untersuchung">Untersuchung</option><option value="Infusion / Therapie">Infusion / Therapie</option><option value="Sonstiges">Sonstiges</option></select>
+<div class="card" style="margin-top:12px;">
+    <button type="button" class="secondary" onclick="toggleAppointmentChoiceManager()">Eigene Auswahlmöglichkeiten verwalten</button>
+    <div id="appointmentChoiceManager" class="hidden" style="margin-top:12px;">
+        <p class="small">Eigene Ärzte, Fachrichtungen, Ordinationen und Terminarten kannst du hier lokal ergänzen. Sie bleiben auf diesem Gerät gespeichert.</p>
+        <label for="appointmentChoiceCategory">Bereich</label>
+        <select id="appointmentChoiceCategory">
+            <option value="doctor">Arzt / Ärztin</option>
+            <option value="specialty">Fachrichtung</option>
+            <option value="clinic">Ordination / Krankenhaus</option>
+            <option value="type">Terminart</option>
+        </select>
+        <label for="appointmentChoiceNewValue">Neuer Eintrag</label>
+        <input id="appointmentChoiceNewValue" type="text" placeholder="Bezeichnung eingeben">
+        <button type="button" class="primary" onclick="addAppointmentChoice()">Auswahl hinzufügen</button>
+        <div id="appointmentChoiceManagerList" class="small"></div>
+    </div>
+</div>
+
 
         <label for="appointmentQuestions">Fragen und Anliegen für den Termin</label>
         <textarea id="appointmentQuestions" rows="4"></textarea>
 
-        <label for="appointmentNotes">Notizen und Ergebnisse nach dem Termin</label>
+        <label for="appointmentNotes">Zusätzliche Notizen zum Termin (optional)</label>
         <textarea id="appointmentNotes" rows="4"></textarea>
 
         <button type="button" class="primary"
@@ -1702,60 +1781,66 @@ main textarea { min-height:88px; }
         </button>
         <div id="appointmentEntries" class="hidden"></div>
     </div>
-
-</div>
     </div>
 </details>
 
-<details class="card stool-secondary-tools" id="medicalChronicleClinic" style="margin-top:14px;">
-    <summary><strong>AMBULANZ UND KRANKENHAUS</strong></summary>
-    <div style="margin-top:14px;">
-<div id="clinicContainer" class="hidden">
-    <h3>Ambulanz und Krankenhaus dokumentieren</h3>
+<details class="card" id="completedVisitsPanel" style="margin-top:12px;">
+    <summary><strong>2. Abgeschlossene Arztbesuche</strong></summary>
+<div id="clinicContainer" class="hidden" style="margin-top:12px;">
+    <p class="small">Hier hältst du den tatsächlichen Besuch fest. Den Ambulanzbericht oder Arztbrief kannst du anschließend vollständig hineinkopieren.</p>
     <div class="card">
-        <label for="clinicDate">Datum</label>
+        <label for="clinicDate">Wann war der Besuch?</label>
         <input type="date" id="clinicDate">
-        <label for="clinicTime">Uhrzeit</label>
-        <input type="time" id="clinicTime">
-        <label for="clinicHospital">Krankenhaus / Ambulanz</label>
-        <input type="text" id="clinicHospital" placeholder="z. B. Ambulanz oder Klinik">
-        <label for="clinicSpecialty">Fachrichtung</label>
-        <input type="text" id="clinicSpecialty" placeholder="z. B. Gastroenterologie">
-        <label for="clinicDoctor">Behandelnde Ärztin / behandelnder Arzt</label>
-        <input type="text" id="clinicDoctor">
-        <label for="clinicReason">Grund des Besuchs</label>
-        <textarea id="clinicReason"></textarea>
-        <label for="clinicSymptoms">Beschwerden bei Vorstellung</label>
-        <textarea id="clinicSymptoms"></textarea>
-        <label for="clinicTests">Untersuchungen / Tests</label>
-        <textarea id="clinicTests"></textarea>
-        <label for="clinicResults">Ergebnisse / Befunde</label>
-        <textarea id="clinicResults"></textarea>
-        <label for="clinicDiagnosis">Diagnose / Einschätzung</label>
-        <textarea id="clinicDiagnosis"></textarea>
-        <label for="clinicTreatment">Behandlung / Empfehlungen</label>
-        <textarea id="clinicTreatment"></textarea>
-        <label for="clinicMedicationChanges">Änderungen an Medikamenten / Therapie</label>
-        <textarea id="clinicMedicationChanges"></textarea>
-        <label for="clinicFollowup">Nächste Kontrolle / Nachverfolgung</label>
-        <input type="text" id="clinicFollowup">
-        <label for="clinicNotes">Weitere Notizen</label>
-        <textarea id="clinicNotes"></textarea>
-        <button type="button" class="primary" onclick="saveClinicEntry()">Ambulanz-Eintrag speichern</button>
+        <label for="clinicHospital">Wo warst du? (Arzt / Ärztin, Ordination oder Krankenhaus)</label>
+        <input type="text" id="clinicHospital" placeholder="Name der Ordination, Ambulanz oder Klinik">
+        <label for="clinicVisitType">Worum ging es?</label>
+        <select id="clinicVisitType">
+            <option value="">Bitte auswählen</option>
+            <option value="Kontrolle">Kontrolle</option>
+            <option value="Beschwerden">Beschwerden</option>
+            <option value="Untersuchung">Untersuchung</option>
+            <option value="Behandlung">Behandlung</option>
+            <option value="Krankenhausaufenthalt">Krankenhausaufenthalt</option>
+            <option value="Sonstiges">Sonstiges</option>
+        </select>
+        <label for="clinicResults">Ambulanzbericht / Arztbrief</label>
+        <textarea id="clinicResults" rows="10" placeholder="Den vollständigen Ambulanzbericht oder Arztbrief hier hineinkopieren ..."></textarea>
+        <p class="small">Der Bericht wird als Originaltext gespeichert. Du kannst den Eintrag später öffnen und bearbeiten.</p>
+
+        <!-- Legacy fields retained invisibly so existing records and edit/save functions remain compatible. -->
+        <div class="hidden" aria-hidden="true">
+            <input type="time" id="clinicTime">
+            <input type="text" id="clinicSpecialty">
+            <input type="text" id="clinicDoctor">
+            <textarea id="clinicReason"></textarea>
+            <textarea id="clinicSymptoms"></textarea>
+            <textarea id="clinicTests"></textarea>
+            <textarea id="clinicDiagnosis"></textarea>
+            <textarea id="clinicTreatment"></textarea>
+            <textarea id="clinicMedicationChanges"></textarea>
+            <input type="text" id="clinicFollowup">
+            <textarea id="clinicNotes"></textarea>
+        </div>
+        <button type="button" class="primary" onclick="saveClinicEntry()">Arztbesuch speichern</button>
         <button type="button" class="secondary hidden" id="cancelClinicEdit" onclick="cancelClinicEdit()">Bearbeitung abbrechen</button>
     </div>
     <div class="card">
-        <label for="clinicSearch">Einträge durchsuchen</label>
-        <input type="search" id="clinicSearch" oninput="renderClinicEntries()" placeholder="Datum, Klinik, Befund ...">
-        <button type="button" class="primary saved-toggle" onclick="toggleClinicEntries()">Gespeicherte Spitalsambulanz-Einträge anzeigen / ausblenden</button>
+        <label for="clinicSearch">Gespeicherte Arztbesuche durchsuchen</label>
+        <input type="search" id="clinicSearch" oninput="renderClinicEntries()" placeholder="Datum, Arzt, Einrichtung oder Bericht ...">
+        <button type="button" class="primary saved-toggle" onclick="toggleClinicEntries()">Gespeicherte Arztbesuche anzeigen / ausblenden</button>
         <div id="clinicEntries" class="hidden"></div>
     </div>
 </div>
+</details>
     </div>
 </details>
+
 <details class="card stool-secondary-tools" id="medicalChronicleHistory" style="margin-top:14px;">
     <summary><strong>KRANKENGESCHICHTE – HISTORISCHES ARCHIV</strong></summary>
     <div style="margin-top:14px;">
+<details class="card" id="historyEntryToolsPanel" style="margin-top:14px;">
+  <summary><strong>Krankengeschichte erfassen und gespeicherte Einträge durchsuchen</strong></summary>
+  <div style="margin-top:12px;">
 <div id="historyContainer" class="hidden">
     <h3>Historische Krankengeschichte</h3>
     <div class="card">
@@ -1786,10 +1871,65 @@ main textarea { min-height:88px; }
         <div id="historyEntries" class="hidden"></div>
     </div>
 </div>
-    </div>
+  </div>
 </details>
+
+      <details class="card" id="historicalChronicleTextPanel" style="margin-top:14px;">
+        <summary><strong>1. Historische Krankengeschichte 1998–2026</strong></summary>
+        <div style="margin-top:12px;">
+          <p class="small">Vollständigen chronologischen Bericht lokal einlesen und speichern.</p>
+          <label for="historyTextFile">TXT-Bericht auswählen</label>
+          <input id="historyTextFile" type="file" accept=".txt,text/plain">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="primary" id="historyTextSave" disabled>Bericht lokal speichern</button>
+            <button type="button" id="historyTextClear">Lokalen Bericht entfernen</button>
+          </div>
+          <p id="historyTextStatus" class="small" role="status" aria-live="polite">Noch kein Bericht geladen.</p>
+          <div class="card" style="margin-top:12px;">
+            <strong>Gespeicherter Bericht</strong>
+            <span id="historyTextMeta" class="small">Noch kein Bericht gespeichert</span>
+            <pre id="historyTextDisplay" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto;margin-top:10px;">Hier erscheint der importierte Bericht.</pre>
+          </div>
+          <p class="small">Der Bericht wird nach ausdrücklichem Speichern im lokalen Browser-Speicher abgelegt. Er ist nicht im HTML-Quelltext enthalten.</p>
+        </div>
+      </details>
+
+      <details class="card" id="historicalResectionPanel" style="margin-top:10px;">
+        <summary><strong>2. Darmoperationen &amp; Resektionsbilanz</strong></summary>
+        <div style="margin-top:12px;">
+          <p class="small">Operationsübersicht als lokale Textdatei. Persönliche Operationsdaten sind nicht im HTML hinterlegt.</p>
+          <label for="historicalResectionTxtFile"><strong>Operationsübersicht als TXT-Datei importieren</strong></label>
+          <input id="historicalResectionTxtFile" type="file" accept=".txt,text/plain" style="margin-top:8px;">
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn" id="historicalResectionSaveBtn">Lokal speichern</button>
+            <button type="button" class="btn secondary" id="historicalResectionClearBtn">Lokalen Text löschen</button>
+          </div>
+          <p id="historicalResectionMeta" class="small">Noch keine Operationsübersicht gespeichert</p>
+          <pre id="historicalResectionDisplay" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto;margin-top:10px;">Hier erscheint die importierte Operationsübersicht.</pre>
+        </div>
+      </details>
+
+      <details class="card" id="historicalStatisticsPanel" style="margin-top:10px;">
+        <summary><strong>3. Historische Krankheitsauswertung</strong></summary>
+        <div style="margin-top:12px;">
+          <p class="small">Automatisch aus deiner lokal gespeicherten Operationsübersicht berechnet.</p>
+          <div id="historicalAnalysisStatus" class="small" role="status" style="margin:6px 0 10px;"></div>
+          <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;">
+            <div class="card"><div class="small">Darmoperationen</div><div id="historicalOpCount" style="font-size:1.5rem;font-weight:700;">–</div></div>
+            <div class="card"><div class="small">Zeitraum</div><div id="historicalOpSpan" style="font-size:1.05rem;font-weight:700;">–</div></div>
+            <div class="card"><div class="small">Mittlerer Abstand</div><div id="historicalOpAverage" style="font-size:1.05rem;font-weight:700;">–</div></div>
+          </div>
+          <div style="margin-top:12px;"><strong class="small">Abstände zwischen den Eingriffen</strong><div id="historicalOpIntervals" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
+          <div style="margin-top:10px;"><strong class="small">Dokumentierte Operationsgründe</strong><div id="historicalOpReasons" class="small" style="margin-top:4px;">Noch keine Daten.</div><div class="small" style="margin-top:3px;">Die Angabe „2 von 4“ bedeutet: Der Grund ist in 2 von insgesamt 4 dokumentierten Operationsdatensätzen erwähnt.</div></div>
+          <div style="margin-top:10px;"><strong class="small">Betroffene Darmabschnitte</strong><div id="historicalOpSegments" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
+          <div style="margin-top:10px;"><strong class="small">Resektionsbilanz</strong><div id="historicalResectionTotals" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
+          <p class="small" style="margin-top:10px;"><strong>Hinweis:</strong> Nur separat belegte Resektionslängen werden addiert. Das gemischte 32-cm-Präparat von 2006 und die 7–8-cm-Stenose von 2024 zählen nicht als entfernte Darmstrecke.</p>
+        </div>
+      </details>
+    </div>
+
 <details class="card stool-secondary-tools" id="medicalChronicleAnalysis" style="margin-top:14px;">
-    <summary><strong>VERLAUF UND STATISTIK</strong></summary>
+    <summary><strong>4. VERLAUF UND STATISTIK</strong></summary>
     <div style="margin-top:14px;">
 <div id="analysisContainer" class="hidden">
 
@@ -1830,6 +1970,9 @@ main textarea { min-height:88px; }
     <h4>Häufigste dokumentierte Beschwerden</h4>
     <p class="small">Die Balken zeigen die Anzahl deiner Einträge im ausgewählten Zeitraum. Tippe auf eine Beschwerde, um die zugehörigen Einträge zu öffnen.</p>
     <div id="analysisSymptoms"></div>
+    <h4>Beschwerden nach statistischer Gruppe</h4>
+    <p class="small">Jeder Eintrag zählt einmal in seiner Einzelbeschwerde und einmal in der zugeordneten Gruppe.</p>
+    <div id="analysisSymptomGroups"></div>
 </div>
 
 <details class="analysis-detail" open><summary>📊 Tagesbefinden und gemeinsame Gesundheitskurven</summary>
@@ -1868,6 +2011,8 @@ main textarea { min-height:88px; }
 </div>
     </div>
 </details>
+</details>
+
 
 <details class="card stool-secondary-tools" id="medicalChronicleReport" style="margin-top:14px;">
     <summary><strong>ARZTTERMIN-ZUSAMMENFASSUNG – DRUCKEN / PDF</strong></summary>
@@ -2803,6 +2948,29 @@ function renderAnalysis() {
         }
     }
 
+    // Übergeordnete Beschwerdegruppen: Ein Eintrag wird genau einer Gruppe zugeordnet.
+    const symptomGroupHost = document.getElementById("analysisSymptomGroups");
+    if (symptomGroupHost) {
+        const counts = {};
+        data.symptoms.forEach(entry => {
+            const inferred=inferSymptomMeta(entry.symptom);
+            const top=entry.symptomTopGroup || inferred.topGroup;
+            const group=entry.symptomCategory || inferred.category;
+            if(!counts[top])counts[top]={total:0,groups:{}};
+            counts[top].total++;
+            counts[top].groups[group]=(counts[top].groups[group]||0)+1;
+        });
+        symptomGroupHost.replaceChildren();
+        const rows = Object.entries(counts).sort((a,b)=>b[1].total-a[1].total||a[0].localeCompare(b[0],"de"));
+        if (!rows.length) symptomGroupHost.textContent = "Keine Beschwerdegruppen im gewählten Zeitraum vorhanden.";
+        else rows.forEach(([top,dataGroup]) => {
+            const details=document.createElement("details");details.className="analysis-symptom-row";
+            const summary=document.createElement("summary");summary.textContent=`${top} · ${dataGroup.total} ${dataGroup.total===1?"Eintrag":"Einträge"}`;details.appendChild(summary);
+            Object.entries(dataGroup.groups).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de")).forEach(([name,count])=>{const p=document.createElement("p");p.className="small";p.style.marginLeft="18px";p.textContent=`${name}: ${count}`;details.appendChild(p);});
+            symptomGroupHost.appendChild(details);
+        });
+    }
+
     // 1. Gemeinsamer Gesundheitsverlauf
 
     function localDateString(date) {
@@ -3569,7 +3737,19 @@ async function generateAppointmentReport() {
     const clinicChart = barChart(countBy(recentClinic, e => (e.date || "").slice(0,7)), "#9a8db8");
     const historyChart = barChart(countBy(recentHistory, e => e.type || "Ereignis"), "#c19a70");
 
-    const questionItems = appointmentEntries.filter(e => e.questions && String(e.questions).trim()).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+    const activeQuestionItems = appointmentEntries
+        .filter(e => e.questions && String(e.questions).trim())
+        .map(e => ({date:e.date, specialty:e.specialty, questions:e.questions, source:"appointment"}));
+    const transferredQuestionItems = clinicEntries
+        .filter(e => e.transferredFromAppointment && e.notes && String(e.notes).includes("Vorbereitete Fragen:"))
+        .map(e => ({
+            date:e.date,
+            specialty:e.specialty,
+            questions:String(e.notes).split("Vorbereitete Fragen:").slice(1).join("Vorbereitete Fragen:").trim(),
+            source:"completed"
+        }));
+    const questionItems = [...activeQuestionItems, ...transferredQuestionItems]
+        .sort((a,b)=>(a.date||"").localeCompare(b.date||""));
     const questionCount = questionItems.length;
     const questionList = questionCount ? `<ol class="detail-list">${questionItems.map(e=>`<li><strong>${escapeReportText(e.date||"Ohne Datum")}${e.specialty ? ` · ${escapeReportText(e.specialty)}` : ""}</strong><br>${escapeReportText(String(e.questions).trim()).replace(/\n/g,"<br>")}</li>`).join("")}</ol>` : `<p>Keine Arzttermin-Fragen hinterlegt.</p>`;
 
@@ -3925,6 +4105,125 @@ function cancelWeightEdit() {
 
     document.getElementById("cancelWeightEdit")
         .classList.add("hidden");
+}
+
+const appointmentChoiceStorageKey = "crohnicals_appointment_choices_v1";
+const appointmentChoiceConfig = {
+    doctor: {select:"appointmentDoctorChoice", custom:"appointmentDoctorCustom", label:"Arzt / Ärztin"},
+    specialty: {select:"appointmentSpecialtyChoice", custom:"appointmentSpecialtyCustom", label:"Fachrichtung"},
+    clinic: {select:"appointmentClinicChoice", custom:"appointmentClinicCustom", label:"Ordination / Krankenhaus"},
+    type: {select:"appointmentType", custom:null, label:"Terminart"}
+};
+function readAppointmentChoices() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(appointmentChoiceStorageKey) || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (error) { return {}; }
+}
+function toggleAppointmentChoiceManager() {
+    const panel = document.getElementById("appointmentChoiceManager");
+    if (!panel) return;
+    panel.classList.toggle("hidden");
+    renderAppointmentChoiceManager();
+}
+function addAppointmentChoice() {
+    const category = document.getElementById("appointmentChoiceCategory").value;
+    const input = document.getElementById("appointmentChoiceNewValue");
+    const value = input.value.trim();
+    if (!value) { alert("Bitte gib zuerst eine Bezeichnung ein."); return; }
+    const choices = readAppointmentChoices();
+    choices[category] = Array.isArray(choices[category]) ? choices[category] : [];
+    if (!choices[category].includes(value)) choices[category].push(value);
+    localStorage.setItem(appointmentChoiceStorageKey, JSON.stringify(choices));
+    input.value = "";
+    applyAppointmentChoices();
+    renderAppointmentChoiceManager();
+}
+function removeAppointmentChoice(category, value) {
+    const choices = readAppointmentChoices();
+    choices[category] = (choices[category] || []).filter(item => item !== value);
+    localStorage.setItem(appointmentChoiceStorageKey, JSON.stringify(choices));
+    const config = appointmentChoiceConfig[category];
+    if (config) {
+        const select = document.getElementById(config.select);
+        const option = select && [...select.options].find(item => item.value === value);
+        if (option) option.remove();
+        const grid = document.querySelector('.medical-choice-grid[data-choice-for="' + config.select + '"]');
+        if (grid) [...grid.querySelectorAll(".medical-choice-option")].filter(item => item.value === value).forEach(item => item.closest("label")?.remove());
+    }
+    renderAppointmentChoiceManager();
+}
+function applyAppointmentChoices() {
+    const choices = readAppointmentChoices();
+    Object.entries(appointmentChoiceConfig).forEach(([category, config]) => {
+        const select = document.getElementById(config.select);
+        if (!select) return;
+        (choices[category] || []).forEach(value => {
+            if (![...select.options].some(option => option.value === value)) {
+                const option = document.createElement("option");
+                option.value = value; option.textContent = value;
+                select.appendChild(option);
+                const grid = document.querySelector('.medical-choice-grid[data-choice-for="' + config.select + '"]');
+                if (grid) {
+                    const label = document.createElement("label");
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox"; checkbox.className = "medical-choice-option";
+                    checkbox.dataset.choiceGroup = config.select; checkbox.value = value;
+                    checkbox.addEventListener("change", () => {
+                        document.querySelectorAll('.medical-choice-option[data-choice-group="' + config.select + '"]').forEach(other => {
+                            if (other !== checkbox) other.checked = false;
+                        });
+                        select.value = checkbox.checked ? checkbox.value : "";
+                    });
+                    label.append(checkbox, document.createTextNode(" " + value));
+                    grid.appendChild(label);
+                }
+            }
+        });
+    });
+}
+function renderAppointmentChoiceManager() {
+    const target = document.getElementById("appointmentChoiceManagerList");
+    if (!target) return;
+    const choices = readAppointmentChoices();
+    target.replaceChildren();
+    Object.entries(appointmentChoiceConfig).forEach(([category, config]) => {
+        const heading = document.createElement("p");
+        heading.innerHTML = "<strong>" + config.label + "</strong>";
+        target.appendChild(heading);
+        const values = choices[category] || [];
+        if (!values.length) {
+            const empty = document.createElement("p"); empty.textContent = "Noch keine eigenen Einträge."; target.appendChild(empty);
+        }
+        values.forEach(value => {
+            const row = document.createElement("div");
+            row.style.display = "flex"; row.style.justifyContent = "space-between"; row.style.gap = "8px";
+            const name = document.createElement("span"); name.textContent = value;
+            const actions = document.createElement("span");
+            actions.style.display = "flex"; actions.style.gap = "6px";
+            const edit = document.createElement("button"); edit.type = "button"; edit.className = "secondary"; edit.textContent = "Ändern";
+            edit.onclick = () => {
+                const replacement = prompt("Eintrag ändern:", value);
+                if (replacement === null) return;
+                const next = replacement.trim();
+                if (!next) { alert("Die Bezeichnung darf nicht leer sein."); return; }
+                const current = readAppointmentChoices();
+                current[category] = (current[category] || []).map(item => item === value ? next : item);
+                current[category] = [...new Set(current[category])];
+                localStorage.setItem(appointmentChoiceStorageKey, JSON.stringify(current));
+                const cfg = appointmentChoiceConfig[category];
+                const sel = document.getElementById(cfg.select);
+                const oldOption = sel && [...sel.options].find(item => item.value === value);
+                if (oldOption) oldOption.remove();
+                const oldGrid = document.querySelector('.medical-choice-grid[data-choice-for="' + cfg.select + '"]');
+                if (oldGrid) [...oldGrid.querySelectorAll(".medical-choice-option")].filter(item => item.value === value).forEach(item => item.closest("label")?.remove());
+                applyAppointmentChoices(); renderAppointmentChoiceManager();
+            };
+            const remove = document.createElement("button"); remove.type = "button"; remove.className = "secondary"; remove.textContent = "Entfernen";
+            remove.onclick = () => removeAppointmentChoice(category, value);
+            actions.append(edit, remove); row.append(name, actions); target.appendChild(row);
+        });
+    });
 }
 function saveAppointment() {
     const date = document.getElementById("appointmentDate").value;
@@ -5705,6 +6004,32 @@ async function renderWearableEntries() {
 }
 
 function showPage(page) {
+    // Jede Navigation beginnt mit ausgeblendeten Fachbereichen.
+    // Anschließend wird ausschließlich der für page zuständige Bereich eingeblendet.
+    [
+        "medicalChroniclePanels",
+        "appointmentsContainer",
+        "clinicContainer",
+        "historyContainer",
+        "analysisContainer",
+        "labsContainer",
+        "documentsContainer",
+        "vitalsContainer",
+        "vaccinationsContainer",
+        "diaryFormContainer",
+        "medicationFormContainer",
+        "nutritionFormContainer",
+        "cedDiskContainer",
+        "weightContainer",
+        "sideEffectsContainer"
+    ].forEach(id => {
+        const panel = document.getElementById(id);
+        if (panel) {
+            panel.classList.add("hidden");
+            panel.style.display = "none";
+        }
+    });
+
     document.getElementById("home").classList.add("hidden");
     document.getElementById("symptoms").classList.add("hidden");
     document.getElementById("otherPage").classList.add("hidden");
@@ -5767,10 +6092,12 @@ appointments: "Arzt- & Kliniktermine"
     "hidden",
     page !== "diary"
 );
+document.getElementById("diaryFormContainer").style.display = page === "diary" ? "block" : "none";
 document.getElementById("medicationFormContainer").classList.toggle(
     "hidden",
     page !== "medication"
 );
+document.getElementById("medicationFormContainer").style.display = page === "medication" ? "block" : "none";
 if (page === "medication") {
     renderMedicationEntries();
 }
@@ -5778,6 +6105,7 @@ document.getElementById("nutritionFormContainer").classList.toggle(
     "hidden",
     page !== "nutrition"
 );
+document.getElementById("nutritionFormContainer").style.display = page === "nutrition" ? "block" : "none";
 if (page === "nutrition") {
     renderNutritionFavorites();
     const now=new Date();
@@ -5789,16 +6117,34 @@ document.getElementById("cedDiskContainer").classList.toggle(
     "hidden",
     page !== "cedDisk"
 );
+document.getElementById("cedDiskContainer").style.display = page === "cedDisk" ? "block" : "none";
 document.getElementById("weightContainer").classList.toggle(
     "hidden",
     page !== "weight"
 );
+document.getElementById("weightContainer").style.display = page === "weight" ? "block" : "none";
 document.getElementById("appointmentsContainer").classList.toggle(
     "hidden",
     page !== "appointments" && page !== "medicalChronicle"
 );
-document.getElementById("medicalChroniclePanels").classList.toggle("hidden", page !== "medicalChronicle");
+document.getElementById("appointmentsContainer").style.display =
+    (page === "appointments" || page === "medicalChronicle") ? "block" : "none";
+const medicalChroniclePanel = document.getElementById("medicalChroniclePanels");
+if (medicalChroniclePanel) {
+    if (page === "medicalChronicle") {
+        medicalChroniclePanel.classList.add("chronicle-active");
+        medicalChroniclePanel.classList.remove("chronicle-inactive", "hidden");
+        medicalChroniclePanel.removeAttribute("hidden");
+        medicalChroniclePanel.style.display = "block";
+    } else {
+        medicalChroniclePanel.classList.remove("chronicle-active");
+        medicalChroniclePanel.classList.add("chronicle-inactive", "hidden");
+        medicalChroniclePanel.setAttribute("hidden", "");
+        medicalChroniclePanel.style.display = "none";
+    }
+}
 document.getElementById("vaccinationsContainer").classList.toggle("hidden", page !== "vaccinations");
+document.getElementById("vaccinationsContainer").style.display = page === "vaccinations" ? "block" : "none";
 if (page === "vaccinations") {
     const f = document.getElementById("vaccineDate");
     if (f && !f.value) f.value = crohnicalsToday();
@@ -5808,6 +6154,8 @@ document.getElementById("analysisContainer").classList.toggle(
     "hidden",
     page !== "analysis" && page !== "medicalChronicle"
 );
+document.getElementById("analysisContainer").style.display =
+    (page === "analysis" || page === "medicalChronicle") ? "block" : "none";
 
 if (page === "analysis" || page === "medicalChronicle") {
     if (page === "medicalChronicle") updateCustomStatsFields();
@@ -5816,26 +6164,24 @@ if (page === "analysis" || page === "medicalChronicle") {
     if (selector) selector.value = mode;
     renderAnalysis();
 }
-document.getElementById("labsContainer").classList.toggle(
-    "hidden",
-    page !== "labs"
-);
+document.getElementById("labsContainer").classList.toggle("hidden", page !== "labs");
+document.getElementById("labsContainer").style.display = page === "labs" ? "block" : "none";
 document.getElementById("clinicContainer").classList.toggle(
     "hidden",
     page !== "clinic" && page !== "medicalChronicle"
 );
+document.getElementById("clinicContainer").style.display =
+    (page === "clinic" || page === "medicalChronicle") ? "block" : "none";
 document.getElementById("historyContainer").classList.toggle(
     "hidden",
     page !== "history" && page !== "medicalChronicle"
 );
-document.getElementById("documentsContainer").classList.toggle(
-    "hidden",
-    page !== "documents"
-);
-document.getElementById("vitalsContainer").classList.toggle(
-    "hidden",
-    page !== "vitals"
-);
+document.getElementById("historyContainer").style.display =
+    (page === "history" || page === "medicalChronicle") ? "block" : "none";
+document.getElementById("documentsContainer").classList.toggle("hidden", page !== "documents");
+document.getElementById("documentsContainer").style.display = page === "documents" ? "block" : "none";
+document.getElementById("vitalsContainer").classList.toggle("hidden", page !== "vitals");
+document.getElementById("vitalsContainer").style.display = page === "vitals" ? "block" : "none";
 if (page === "vitals") {
     if (!document.getElementById("vitalDate").value) {
         document.getElementById("vitalDate").value = crohnicalsToday();
@@ -6949,8 +7295,12 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
     }
     updateSymptomPrimaryChoice();
     const primarySymptom=document.getElementById("symptomPrimaryChoice")?.value || symptomNames[0];
+    if (symptomNames.length !== 1) {
+        alert("Bitte genau eine Beschwerde pro Eintrag auswählen. Weitere Beschwerden kannst du danach separat erfassen.");
+        return;
+    }
     if (!primarySymptom || !symptomNames.includes(primarySymptom)) {
-        alert("Bitte eine Hauptbeschwerde auswählen. Nur diese erhält die folgenden Zusatzangaben.");
+        alert("Bitte eine Beschwerde auswählen.");
         return;
     }
 
@@ -6983,7 +7333,10 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
             ...(document.getElementById("painMedNovalgin").checked ? [{name:"Novalgin",amount:document.getElementById("painMedNovalginAmount").value,unit:document.getElementById("painMedNovalginForm").value}] : []),
             ...(document.getElementById("painMedMexalen").checked ? [{name:"Mexalen",amount:document.getElementById("painMedMexalenAmount").value,unit:document.getElementById("painMedMexalenForm").value}] : [])
         ],
-        notes: document.getElementById("notes").value.trim()
+        notes: document.getElementById("notes").value.trim(),
+        symptomCategory: symptomMetaFor(symptomNames[0]).category,
+        symptomTopGroup: symptomMetaFor(symptomNames[0]).topGroup,
+        symptomFlag: symptomMetaFor(symptomNames[0]).flag || ""
     };
 
     if (!commonData.date || !commonData.time) {
@@ -6992,6 +7345,7 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
     }
 
     const previousEntries = [...entries];
+    const wasEditing = !!editingSymptomId;
 
     if (editingSymptomId) {
         const updated = {...commonData,id:editingSymptomId,symptom:symptomNames[0]};
@@ -7019,13 +7373,17 @@ document.getElementById("symptomForm").addEventListener("submit", function(event
 
     editingSymptomId = null;
     this.reset();
+    selectedQuickSymptom = "";
+    const selectedSummary=document.getElementById("symptomSelectedSummary"); if(selectedSummary)selectedSummary.textContent="Noch keine Beschwerde ausgewählt.";
+    renderSymptomFavorites();
     setCurrentDateTime();
     document.getElementById("severity").value = 5;
     document.getElementById("severityNumber").textContent = "5";
     renderEntries();
-    alert(symptomNames.length > 1 && !editingSymptomId
-        ? symptomNames.length + " getrennte Beschwerdeeinträge wurden gespeichert."
-        : "Dein Eintrag wurde gespeichert.");
+    alert("Dein Beschwerdeeintrag wurde gespeichert.");
+    if (!wasEditing && confirm("Möchtest du noch eine weitere Beschwerde einzeln erfassen?")) {
+        document.getElementById("symptomQuickGrid")?.scrollIntoView({behavior:"smooth",block:"center"});
+    }
 });
 document.getElementById("symptomForm").addEventListener("reset", function() {
     document.querySelectorAll(".symptom-option, .analbereich-option, .relief-method-option, .ms-feature").forEach(option => { option.checked = false; });
@@ -7068,6 +7426,7 @@ function editSymptomEntry(id) {
     document.getElementById("painMedMexalenForm").value=mexalen?.unit||"";
     document.getElementById("notes").value = entry.notes || "";
 
+    ensureSymptomOption(entry.symptom);
     const symptomOptions = Array.from(document.querySelectorAll(".symptom-option"));
     const analOptions = Array.from(document.querySelectorAll(".analbereich-option"));
     const analOptionExists = analOptions.some(option => option.value === entry.symptom);
@@ -7087,6 +7446,9 @@ function editSymptomEntry(id) {
     }
 
     editingSymptomId = id;
+    selectedQuickSymptom = symptomFavorites.some(x=>x.name===entry.symptom) ? entry.symptom : "";
+    const selectedSummary=document.getElementById("symptomSelectedSummary"); if(selectedSummary)selectedSummary.textContent="Bearbeitung: "+entry.symptom;
+    renderSymptomFavorites();
     updateSymptomPrimaryChoice(entry.symptom);
     showPage("symptoms");
 
@@ -7114,12 +7476,10 @@ function renderEntries() {
         const heading = document.createElement("strong");
         heading.textContent = entry.symptom || "Beschwerde ohne Bezeichnung";
         box.appendChild(heading);
-        if (entry.isPrimaryComplaint) {
-            const tag = document.createElement("span");
-            tag.className = "small";
-            tag.textContent = " · Hauptbeschwerde mit Zusatzangaben";
-            box.appendChild(tag);
-        }
+        const meta = entry.symptomCategory || inferSymptomMeta(entry.symptom).category;
+        const groupLine = document.createElement("p"); groupLine.className="small";
+        groupLine.textContent = meta + " · " + (entry.symptomTopGroup || inferSymptomMeta(entry.symptom).topGroup) + (entry.symptomFlag ? " · " + entry.symptomFlag : "");
+        box.appendChild(groupLine);
         const details = [
             "Schmerzart: " + (entry.painType || "Keine Angabe"),
             "Stärke: " + (entry.severity !== undefined && entry.severity !== "" ? entry.severity + " / 10" : "Keine Angabe"),
@@ -7222,6 +7582,101 @@ function renderNutritionFavorites(){
   buttons.innerHTML=groups.map(cat=>{const list=nutritionFavorites.filter(f=>f.category===cat);return list.length?`<div style="grid-column:1/-1"><strong>${cat}</strong><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:6px">${list.map(f=>`<button type="button" class="secondary" onclick="addNutritionFavorite('${f.id}')">🍽️ ${escapeReportText(f.name)}${f.amount?`<br><small>${escapeReportText(f.amount)}</small>`:""}</button>`).join("")}</div></div>`:"";}).join("");
   manage.innerHTML=nutritionFavorites.map(f=>`<div class="entry" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span><strong>${escapeReportText(f.name)}</strong><br><small>${escapeReportText(f.category)}${f.amount?" · "+escapeReportText(f.amount):""}</small></span><span><button type="button" class="secondary" onclick="editNutritionFavorite('${f.id}')">Bearbeiten</button> <button type="button" class="danger" onclick="deleteNutritionFavorite('${f.id}')">Löschen</button></span></div>`).join("");
 }
+
+// Persönliche Beschwerde-Schnellwahl und statistische Zuordnung – ausschließlich lokal.
+const symptomFavoritesStorageKey = "crohnicalsSymptomFavorites_v1";
+const defaultSymptomFavorites = [
+  {name:"Schmerz UB rechts",category:"Bauchschmerzen",topGroup:"Magen-Darm",flag:""},
+  {name:"Analschmerz",category:"Analbeschwerden",topGroup:"Magen-Darm",flag:""},
+  {name:"Muskel / Sehne",category:"Muskel- / Sehnenbeschwerden",topGroup:"Bewegungsapparat",flag:""},
+  {name:"Gelenke",category:"Gelenkbeschwerden",topGroup:"Bewegungsapparat",flag:""},
+  {name:"Augenproblem",category:"Augenbeschwerden",topGroup:"Augen",flag:""},
+  {name:"Kopfschmerz",category:"Kopfschmerzen",topGroup:"Neurologisch",flag:""},
+  {name:"Kopfschmerz extrem",category:"Kopfschmerzen",topGroup:"Neurologisch",flag:"besonders starke Ausprägung"},
+  {name:"Übelkeit",category:"Übelkeit",topGroup:"Magen-Darm",flag:""},
+  {name:"Erbrechen",category:"Erbrechen",topGroup:"Magen-Darm",flag:""}
+];
+let symptomFavorites=[];
+try {
+  const stored=localStorage.getItem(symptomFavoritesStorageKey);
+  symptomFavorites=stored===null?defaultSymptomFavorites.map(x=>({...x,id:"sf-"+Math.random().toString(16).slice(2)})):JSON.parse(stored);
+  if(!Array.isArray(symptomFavorites)) symptomFavorites=defaultSymptomFavorites.map(x=>({...x,id:"sf-"+Math.random().toString(16).slice(2)}));
+  if(stored===null) localStorage.setItem(symptomFavoritesStorageKey,JSON.stringify(symptomFavorites));
+} catch(e) { symptomFavorites=defaultSymptomFavorites.map((x,i)=>({...x,id:"sf-default-"+i})); }
+let selectedQuickSymptom="";
+function inferSymptomMeta(name) {
+  const n=String(name||"").toLocaleLowerCase("de");
+  if(/anal/.test(n)) return {category:"Analbeschwerden",topGroup:"Magen-Darm",flag:""};
+  if(/übelkeit/.test(n)) return {category:"Übelkeit",topGroup:"Magen-Darm",flag:""};
+  if(/erbrechen|brechreiz/.test(n)) return {category:"Erbrechen",topGroup:"Magen-Darm",flag:""};
+  if(/bauch|unterbauch|druckschmerz/.test(n)) return {category:"Bauchschmerzen",topGroup:"Magen-Darm",flag:""};
+  if(/gelenk/.test(n)) return {category:"Gelenkbeschwerden",topGroup:"Bewegungsapparat",flag:""};
+  if(/muskel|sehne/.test(n)) return {category:"Muskel- / Sehnenbeschwerden",topGroup:"Bewegungsapparat",flag:""};
+  if(/auge|sehstörung|augendruck/.test(n)) return {category:"Augenbeschwerden",topGroup:"Augen",flag:""};
+  if(/kopf/.test(n)) return {category:"Kopfschmerzen",topGroup:"Neurologisch",flag:/extrem/.test(n)?"besonders starke Ausprägung":""};
+  return {category:"Andere Beschwerden",topGroup:"Sonstige",flag:""};
+}
+function ensureSymptomOption(name) {
+  const host=document.getElementById("symptomOptions"); if(!host)return null;
+  let input=[...host.querySelectorAll(".symptom-option,.analbereich-option")].find(x=>x.value===name);
+  if(!input){input=document.createElement("input");input.type="checkbox";input.className="symptom-option";input.value=name;host.appendChild(input);}
+  return input;
+}
+function selectQuickSymptom(name) {
+  const fav=symptomFavorites.find(x=>x.name===name); if(!fav)return;
+  selectedQuickSymptom=name;
+  document.querySelectorAll(".symptom-option,.analbereich-option").forEach(x=>x.checked=false);
+  const input=ensureSymptomOption(name); if(input)input.checked=true;
+  const custom=document.getElementById("customSymptom"); if(custom)custom.value="";
+  updateSymptomPrimaryChoice(name);
+  const summary=document.getElementById("symptomSelectedSummary"); if(summary)summary.textContent="Ausgewählt: "+name+(fav.flag?" · "+fav.flag:"");
+  renderSymptomFavorites();
+}
+function renderSymptomFavorites() {
+  const grid=document.getElementById("symptomQuickGrid"),manage=document.getElementById("symptomFavoriteManageList");
+  if(grid){grid.replaceChildren();symptomFavorites.forEach(f=>{
+    const b=document.createElement("button");b.type="button";b.className="symptom-quick-button";b.textContent=f.name;b.setAttribute("aria-pressed",String(selectedQuickSymptom===f.name));b.addEventListener("click",()=>selectQuickSymptom(f.name));grid.appendChild(b);
+  });}
+  if(manage){manage.replaceChildren();symptomFavorites.forEach(f=>{
+    const row=document.createElement("div");row.className="symptom-favorite-row";
+    const label=document.createElement("span");label.innerHTML=`<strong>${escapeReportText(f.name)}</strong><br><small>${escapeReportText(f.category)} · ${escapeReportText(f.topGroup)}${f.flag?" · "+escapeReportText(f.flag):""}</small>`;
+    const actions=document.createElement("span");
+    const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Bearbeiten";edit.addEventListener("click",()=>editSymptomFavorite(f.id));
+    const del=document.createElement("button");del.type="button";del.className="delete";del.textContent="Entfernen";del.addEventListener("click",()=>deleteSymptomFavorite(f.id));
+    actions.append(edit,del);row.append(label,actions);manage.appendChild(row);
+  });}
+}
+function saveSymptomFavorite() {
+  const nameEl=document.getElementById("symptomFavoriteName"),name=(nameEl?.value||"").trim();
+  if(!name){alert("Bitte eine Beschwerdebezeichnung eingeben.");return;}
+  if(symptomFavorites.some(x=>x.name.toLocaleLowerCase("de")===name.toLocaleLowerCase("de"))){alert("Dieser Begriff ist bereits in der Schnellwahl vorhanden.");return;}
+  const inferred=inferSymptomMeta(name);
+  const category=document.getElementById("symptomFavoriteCategory"),top=document.getElementById("symptomFavoriteTopGroup");
+  if(category)category.value=[...category.options].some(o=>o.value===inferred.category||o.text===inferred.category)?inferred.category:"Andere Beschwerden";
+  if(top)top.value=[...top.options].some(o=>o.value===inferred.topGroup||o.text===inferred.topGroup)?inferred.topGroup:"Sonstige";
+  const fav={id:"sf-"+Date.now()+Math.random().toString(16).slice(2),name,category:category?.value||inferred.category,topGroup:top?.value||inferred.topGroup,flag:inferred.flag||""};
+  symptomFavorites.push(fav);
+  try{localStorage.setItem(symptomFavoritesStorageKey,JSON.stringify(symptomFavorites));nameEl.value="";renderSymptomFavorites();selectQuickSymptom(name);}
+  catch(e){symptomFavorites=symptomFavorites.filter(x=>x.id!==fav.id);alert("Die Schnellwahl konnte nicht gespeichert werden. Bitte Speicherplatz prüfen.");}
+}
+function editSymptomFavorite(id) {
+  const f=symptomFavorites.find(x=>x.id===id);if(!f)return;
+  const name=prompt("Beschwerdebezeichnung:",f.name);if(name===null)return;if(!name.trim())return alert("Die Bezeichnung darf nicht leer sein.");
+  const category=prompt("Statistische Beschwerdegruppe:",f.category);if(category===null)return;
+  const topGroup=prompt("Übergeordnete Kategorie:",f.topGroup);if(topGroup===null)return;
+  const old=f.name;f.name=name.trim();f.category=category.trim()||f.category;f.topGroup=topGroup.trim()||f.topGroup;
+  if(old===selectedQuickSymptom)selectedQuickSymptom=f.name;
+  try{localStorage.setItem(symptomFavoritesStorageKey,JSON.stringify(symptomFavorites));renderSymptomFavorites();if(selectedQuickSymptom)selectQuickSymptom(selectedQuickSymptom);}
+  catch(e){alert("Änderung konnte nicht gespeichert werden.");}
+}
+function deleteSymptomFavorite(id) {
+  const f=symptomFavorites.find(x=>x.id===id);if(!f)return;
+  if(!confirm(`„${f.name}“ aus der Schnellwahl entfernen? Bereits gespeicherte Beschwerdeeinträge bleiben erhalten.`))return;
+  symptomFavorites=symptomFavorites.filter(x=>x.id!==id);if(selectedQuickSymptom===f.name){selectedQuickSymptom="";document.querySelectorAll(".symptom-option,.analbereich-option").forEach(x=>x.checked=false);const summary=document.getElementById("symptomSelectedSummary");if(summary)summary.textContent="Noch keine Beschwerde ausgewählt.";}
+  localStorage.setItem(symptomFavoritesStorageKey,JSON.stringify(symptomFavorites));renderSymptomFavorites();
+}
+function symptomMetaFor(name) { return symptomFavorites.find(x=>x.name===name)||inferSymptomMeta(name); }
+
 function updateCedDiskWeeklyStatus(){
   const el=document.getElementById("cedDiskWeeklyStatus");if(!el)return;
   let entries=[];try{entries=JSON.parse(localStorage.getItem("crohnicalsCedDiskEntries")||"[]");if(!Array.isArray(entries))entries=[];}catch(e){entries=[];}
@@ -7239,6 +7694,28 @@ function addQuickDrink(name, ml) {
     try { localStorage.setItem(nutritionStorageKey,JSON.stringify(nutritionEntries)); renderNutritionEntries(); renderNutritionDrinkTotal(); alert(`${name} (${ml} ml) wurde eingetragen.`); }
     catch(e){alert("Der Getränkeeintrag konnte nicht gespeichert werden. Bitte Speicherplatz prüfen.");}
 }
+
+const nutritionDrinkFavoritesStorageKey="crohnicalsNutritionDrinkFavorites_v1";
+let nutritionDrinkFavorites=[];
+try {
+  const saved=localStorage.getItem(nutritionDrinkFavoritesStorageKey);
+  nutritionDrinkFavorites=saved===null?[{id:"drink-espresso",name:"Espresso",ml:60},{id:"drink-iso",name:"Isotonischer Tee",ml:1000},{id:"drink-water",name:"Wasser",ml:200}]:JSON.parse(saved);
+  if(!Array.isArray(nutritionDrinkFavorites))nutritionDrinkFavorites=[];
+  if(saved===null)localStorage.setItem(nutritionDrinkFavoritesStorageKey,JSON.stringify(nutritionDrinkFavorites));
+}catch(e){nutritionDrinkFavorites=[];}
+function saveNutritionDrinkFavorite(){
+ const name=(document.getElementById("nutritionDrinkFavoriteName")?.value||"").trim();
+ const ml=Number(document.getElementById("nutritionDrinkFavoriteAmount")?.value);
+ if(!name||!Number.isFinite(ml)||ml<=0){alert("Bitte Getränk und eine gültige Menge in ml eingeben.");return;}
+ const existing=nutritionDrinkFavorites.find(x=>x.name.toLocaleLowerCase("de")===name.toLocaleLowerCase("de"));
+ if(existing)existing.ml=ml;else nutritionDrinkFavorites.push({id:"df-"+Date.now()+Math.random().toString(16).slice(2),name,ml});
+ localStorage.setItem(nutritionDrinkFavoritesStorageKey,JSON.stringify(nutritionDrinkFavorites));
+ document.getElementById("nutritionDrinkFavoriteName").value="";document.getElementById("nutritionDrinkFavoriteAmount").value="";renderNutritionDrinkFavorites();
+}
+function editNutritionDrinkFavorite(id){const f=nutritionDrinkFavorites.find(x=>x.id===id);if(!f)return;const name=prompt("Getränk:",f.name);if(name===null)return;if(!name.trim())return alert("Name darf nicht leer sein.");const amount=prompt("Standardmenge in ml:",String(f.ml));if(amount===null)return;const ml=Number(amount);if(!Number.isFinite(ml)||ml<=0)return alert("Bitte eine gültige Menge eingeben.");f.name=name.trim();f.ml=ml;localStorage.setItem(nutritionDrinkFavoritesStorageKey,JSON.stringify(nutritionDrinkFavorites));renderNutritionDrinkFavorites();}
+function deleteNutritionDrinkFavorite(id){const f=nutritionDrinkFavorites.find(x=>x.id===id);if(!f)return;if(!confirm(`Getränke-Favorit „${f.name}“ entfernen? Bereits gespeicherte Einträge bleiben erhalten.`))return;nutritionDrinkFavorites=nutritionDrinkFavorites.filter(x=>x.id!==id);localStorage.setItem(nutritionDrinkFavoritesStorageKey,JSON.stringify(nutritionDrinkFavorites));renderNutritionDrinkFavorites();}
+function renderNutritionDrinkFavorites(){const buttons=document.getElementById("nutritionDrinkFavoriteButtons"),manage=document.getElementById("nutritionDrinkFavoriteManageList");if(!buttons||!manage)return;buttons.replaceChildren();manage.replaceChildren();if(!nutritionDrinkFavorites.length){buttons.textContent="Noch keine Getränke-Favoriten vorhanden.";return;}nutritionDrinkFavorites.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=`🥤 ${f.name} · ${Number(f.ml).toLocaleString("de-DE")} ml`;b.addEventListener("click",()=>addQuickDrink(f.name,f.ml));buttons.appendChild(b);const row=document.createElement("div");row.className="symptom-favorite-row";const label=document.createElement("span");label.textContent=`${f.name} · ${f.ml} ml`;const actions=document.createElement("span");const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Bearbeiten";edit.onclick=()=>editNutritionDrinkFavorite(f.id);const del=document.createElement("button");del.type="button";del.className="delete";del.textContent="Entfernen";del.onclick=()=>deleteNutritionDrinkFavorite(f.id);actions.append(edit,del);row.append(label,actions);manage.appendChild(row);});}
+
 const vaccineStorageKey="crohnicals_vaccinations_v1";
 let vaccineEntries=[];
 try{vaccineEntries=JSON.parse(localStorage.getItem(vaccineStorageKey)||"[]");if(!Array.isArray(vaccineEntries))vaccineEntries=[];}catch(e){vaccineEntries=[];}
@@ -7312,7 +7789,7 @@ function crohnicalsBackupDateSuffix() {
 async function exportBackup() {
     const backup = {
         app: "Crohnicals",
-        version: 5,
+        version: 6,
         created: new Date().toISOString(),
 
         // Bisherige Bereiche
@@ -7332,7 +7809,9 @@ appointmentEntries: appointmentEntries,
         sideEffectsEntries: sideEffectsEntries,
         nutritionEntries: nutritionEntries,
         vitalEntries: vitalEntries,
-        vaccineEntries: vaccineEntries
+        vaccineEntries: vaccineEntries,
+        historicalChronicleText: localStorage.getItem("crohnicals_historical_chronicle_text_v1") || "",
+        historicalResectionText: localStorage.getItem("crohnicals_historical_resection_text_v1") || ""
     };
 
     try {
@@ -7404,11 +7883,13 @@ async function exportEncryptedBackup() {
     }
     try {
         const backup = {
-            app: "Crohnicals", version: 5, created: new Date().toISOString(),
+            app: "Crohnicals", version: 6, created: new Date().toISOString(),
             labEntries, symptoms: entries, stoolEntries, extremeEvents, cedDiskEntries,
             weightEntries, appointmentEntries, clinicEntries, historyEntries,
             diaryEntries, medicationEntries, sideEffectsEntries, nutritionEntries,
-            vitalEntries, vaccineEntries
+            vitalEntries, vaccineEntries,
+            historicalChronicleText: localStorage.getItem("crohnicals_historical_chronicle_text_v1") || "",
+            historicalResectionText: localStorage.getItem("crohnicals_historical_resection_text_v1") || ""
         };
         backup.documents = await exportDocumentRecords();
         backup.healthRecords = await getAllHealthRecords();
@@ -7671,6 +8152,29 @@ if (Array.isArray(backup.vaccineEntries)) {
     localStorage.setItem(vaccineStorageKey, JSON.stringify(vaccineEntries));
     renderVaccineEntries();
 }
+// Historische TXT-Berichte lokal wiederherstellen.
+if (typeof backup.historicalChronicleText === "string") {
+    const incoming = backup.historicalChronicleText;
+    const existing = localStorage.getItem("crohnicals_historical_chronicle_text_v1") || "";
+    const value = merge && !incoming ? existing : incoming;
+    localStorage.setItem("crohnicals_historical_chronicle_text_v1", value);
+    const display = document.getElementById("historyTextDisplay");
+    const meta = document.getElementById("historyTextMeta");
+    if (display) display.textContent = value || "Hier erscheint der importierte Bericht.";
+    if (meta) meta.textContent = value ? "Historischer Bericht aus Sicherung wiederhergestellt" : "Noch kein Bericht gespeichert";
+}
+if (typeof backup.historicalResectionText === "string") {
+    const incoming = backup.historicalResectionText;
+    const existing = localStorage.getItem("crohnicals_historical_resection_text_v1") || "";
+    const value = merge && !incoming ? existing : incoming;
+    localStorage.setItem("crohnicals_historical_resection_text_v1", value);
+    if (window.renderHistoricalDiseaseAnalysis) window.renderHistoricalDiseaseAnalysis();
+    const display = document.getElementById("historicalResectionDisplay");
+    const meta = document.getElementById("historicalResectionMeta");
+    if (display) display.textContent = value || "Hier erscheint die importierte Operationsübersicht.";
+    if (meta) meta.textContent = value ? "Operationsübersicht aus Sicherung wiederhergestellt" : "Noch keine Operationsübersicht gespeichert";
+}
+
 if (Array.isArray(backup.healthRecords)) {
     const existingHealth = merge ? await getAllHealthRecords() : [];
     const knownHealthIds = new Set(existingHealth.map(item => item.id));
@@ -8003,7 +8507,7 @@ function clinicFieldValues() {
         hospital: document.getElementById("clinicHospital").value.trim(),
         specialty: document.getElementById("clinicSpecialty").value.trim(),
         doctor: document.getElementById("clinicDoctor").value.trim(),
-        reason: document.getElementById("clinicReason").value.trim(),
+        reason: (document.getElementById("clinicVisitType")?.value || "") + (document.getElementById("clinicReason").value.trim() ? ": " + document.getElementById("clinicReason").value.trim() : ""),
         symptoms: document.getElementById("clinicSymptoms").value.trim(),
         tests: document.getElementById("clinicTests").value.trim(),
         results: document.getElementById("clinicResults").value.trim(),
@@ -8039,6 +8543,7 @@ function cancelClinicEdit() {
     editingClinicId = null;
     ["clinicTime","clinicHospital","clinicSpecialty","clinicDoctor","clinicReason","clinicSymptoms","clinicTests","clinicResults","clinicDiagnosis","clinicTreatment","clinicMedicationChanges","clinicFollowup","clinicNotes"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("clinicDate").value = crohnicalsToday();
+    if (document.getElementById("clinicVisitType")) document.getElementById("clinicVisitType").value = "";
     document.getElementById("cancelClinicEdit").classList.add("hidden");
 }
 
@@ -8092,6 +8597,12 @@ function renderClinicEntries() {
 function editClinicEntry(id) {
     const entry = clinicEntries.find(item => item.id === id); if (!entry) return;
     const map = {date:"date",time:"time",hospital:"hospital",specialty:"specialty",doctor:"doctor",reason:"reason",symptoms:"symptoms",tests:"tests",results:"results",diagnosis:"diagnosis",treatment:"treatment",medicationChanges:"medicationChanges",followup:"followup",notes:"notes"};
+    const visitTypeField = document.getElementById("clinicVisitType");
+    if (visitTypeField) {
+        const savedReason = String(entry.reason || "");
+        const savedType = ["Kontrolle","Beschwerden","Untersuchung","Behandlung","Krankenhausaufenthalt","Sonstiges"].find(v => savedReason === v || savedReason.startsWith(v + ":"));
+        visitTypeField.value = savedType || "";
+    }
     Object.entries(map).forEach(([field,key]) => document.getElementById("clinic"+field[0].toUpperCase()+field.slice(1)).value = entry[key] || "");
     editingClinicId = id;
     document.getElementById("cancelClinicEdit").classList.remove("hidden");
@@ -8350,6 +8861,13 @@ function readHistoricalStoolSummary() {
     try { return JSON.parse(localStorage.getItem(historicalStoolSummaryKey) || "null"); }
     catch (_) { return null; }
 }
+function applyHistoricalStoolBaselineVisibility() {
+    // The historical summary input remains available at all times.
+    // Only its statistics card is hidden until a baseline has been saved.
+    const analysisCard = document.getElementById("historicalStoolAnalysisCard");
+    const hasBaseline = !!readHistoricalStoolSummary();
+    if (analysisCard) analysisCard.classList.toggle("hidden", !hasBaseline);
+}
 function historicalStoolNumber(id) {
     const raw = document.getElementById(id)?.value.trim().replace(",", ".");
     return raw === "" || raw == null ? null : Number(raw);
@@ -8361,6 +8879,7 @@ function updateHistoricalBristolSum() {
     return sum;
 }
 function renderHistoricalStoolSummary() {
+    applyHistoricalStoolBaselineVisibility();
     const data = readHistoricalStoolSummary();
     const saved = document.getElementById("historicalStoolSavedView");
     const analysis = document.getElementById("historicalStoolAnalysis");
@@ -8384,6 +8903,9 @@ function saveHistoricalStoolSummary() {
     const sum = Object.values(bristol).reduce((a,b)=>a+b,0);
     if (Math.abs(sum-100) > 0.05) { alert("Die Bristol-Prozentwerte müssen zusammen 100 % ergeben. Aktuelle Summe: " + sum.toFixed(1).replace(".",",") + " %."); return; }
     const data = {days, total, average, duration, bristol, updatedAt: new Date().toISOString()};
+    const visitType = document.getElementById("clinicVisitType")?.value || "";
+    if (visitType) data.reason = visitType + (data.reason ? ": " + data.reason : "");
+
     localStorage.setItem(historicalStoolSummaryKey, JSON.stringify(data));
     renderHistoricalStoolSummary();
     alert("Historische Stuhl-Gesamtwerte wurden auf diesem Gerät gespeichert.");
@@ -8642,8 +9164,10 @@ function setStoolDateTime() {
 setStoolDateTime();
 renderStoolEntries();
 setCurrentDateTime();
+renderSymptomFavorites();
+renderNutritionDrinkFavorites();
 // Crohnicals: automatische Aktualisierung
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
     let hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (hadController) {
@@ -9508,5 +10032,178 @@ document.addEventListener('change',e=>{if(e.target?.id==='customStatsPeriod')doc
 })();
 </script>
 
+
+<script>
+(function () {
+  "use strict";
+  const KEY = "crohnicals_historical_chronicle_text_v1";
+  function initHistoricalTextPanel() {
+    const fileInput = document.getElementById("historyTextFile");
+    const saveButton = document.getElementById("historyTextSave");
+    const clearButton = document.getElementById("historyTextClear");
+    const display = document.getElementById("historyTextDisplay");
+    const status = document.getElementById("historyTextStatus");
+    const meta = document.getElementById("historyTextMeta");
+    if (!fileInput || !saveButton || !clearButton || !display || !status || !meta) return;
+    let pendingText = null;
+    function show(value, label) {
+      display.textContent = value || "Kein Bericht gespeichert.";
+      meta.textContent = label || "Noch kein Bericht gespeichert";
+    }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved.text === "string") {
+          show(saved.text, "Lokal gespeichert" + (saved.fileName ? " · " + saved.fileName : ""));
+          status.textContent = "Gespeicherter Bericht aus dem lokalen Browser-Speicher geladen.";
+        }
+      }
+    } catch (e) { status.textContent = "Der lokale Bericht konnte nicht gelesen werden."; }
+    fileInput.addEventListener("change", function () {
+      const file = fileInput.files && fileInput.files[0];
+      pendingText = null;
+      saveButton.disabled = true;
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        status.textContent = "Die Datei ist größer als 2 MB.";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function () {
+        pendingText = String(reader.result || "");
+        display.textContent = pendingText;
+        meta.textContent = "Vorschau · " + file.name;
+        saveButton.disabled = false;
+        status.textContent = "Datei eingelesen. Noch nicht gespeichert.";
+      };
+      reader.onerror = function () { status.textContent = "Die Datei konnte nicht gelesen werden."; };
+      reader.readAsText(file, "UTF-8");
+    });
+    saveButton.addEventListener("click", function () {
+      if (pendingText === null) return;
+      try {
+        const file = fileInput.files && fileInput.files[0];
+        localStorage.setItem(KEY, JSON.stringify({
+          text: pendingText, fileName: file ? file.name : "", savedAt: new Date().toISOString()
+        }));
+        show(pendingText, "Lokal gespeichert" + (file ? " · " + file.name : ""));
+        status.textContent = "Bericht lokal im Browser gespeichert.";
+        pendingText = null;
+        saveButton.disabled = true;
+      } catch (e) { status.textContent = "Speichern fehlgeschlagen (Speicher nicht verfügbar oder voll)."; }
+    });
+    clearButton.addEventListener("click", function () {
+      if (!window.confirm("Möchtest du den lokal gespeicherten historischen Bericht wirklich entfernen? Diese Aktion kann nicht rückgängig gemacht werden. Hast du vorher eine Sicherung erstellt?")) return;
+      try {
+        localStorage.removeItem(KEY);
+        pendingText = null;
+        fileInput.value = "";
+        saveButton.disabled = true;
+        show("");
+        status.textContent = "Lokaler Bericht aus diesem Browser-Speicher entfernt.";
+      } catch (e) { status.textContent = "Der Bericht konnte nicht entfernt werden."; }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initHistoricalTextPanel);
+  else initHistoricalTextPanel();
+})();
+</script>
+
+
+<script>
+(function(){
+  const KEY = "crohnicals_historical_resection_text_v1";
+  const fileInput = document.getElementById("historicalResectionTxtFile");
+  const saveBtn = document.getElementById("historicalResectionSaveBtn");
+  const clearBtn = document.getElementById("historicalResectionClearBtn");
+  const display = document.getElementById("historicalResectionDisplay");
+  const meta = document.getElementById("historicalResectionMeta");
+  if (!fileInput || !saveBtn || !clearBtn || !display || !meta) return;
+  let pendingText = "";
+  function show(text, label) {
+    display.textContent = text || "Hier erscheint die importierte Operationsübersicht.";
+    meta.textContent = label;
+  }
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) show(saved, "Operationsübersicht lokal gespeichert");
+  } catch (e) { meta.textContent = "Lokaler Speicher ist derzeit nicht verfügbar."; }
+  fileInput.addEventListener("change", function(){
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      pendingText = String(reader.result || "");
+      show(pendingText, "Vorschau geladen – bitte lokal speichern");
+    };
+    reader.onerror = function(){ meta.textContent = "Die TXT-Datei konnte nicht gelesen werden."; };
+    reader.readAsText(file, "UTF-8");
+  });
+  saveBtn.addEventListener("click", function(){
+    if (!pendingText) { meta.textContent = "Bitte zuerst eine TXT-Datei auswählen."; return; }
+    try {
+      localStorage.setItem(KEY, pendingText);
+      show(pendingText, "Operationsübersicht lokal gespeichert");
+      if (window.renderHistoricalDiseaseAnalysis) window.renderHistoricalDiseaseAnalysis();
+      pendingText = "";
+      fileInput.value = "";
+    } catch (e) { meta.textContent = "Speichern im lokalen Browser-Speicher fehlgeschlagen."; }
+  });
+  clearBtn.addEventListener("click", function(){
+    if (!window.confirm("Die lokal gespeicherte Operationsübersicht wirklich löschen?")) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    pendingText = "";
+    fileInput.value = "";
+    show("", "Keine Operationsübersicht gespeichert");
+    if (window.renderHistoricalDiseaseAnalysis) window.renderHistoricalDiseaseAnalysis();
+  });
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const KEY = "crohnicals_historical_resection_text_v1";
+  const $ = id => document.getElementById(id);
+  function put(id, value){ const el=$(id); if(el) el.textContent=value; }
+  function putList(id, items){ const el=$(id); if(el) el.innerHTML=items.length?'<ul style="margin:4px 0 0;padding-left:20px">'+items.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>Keine Angaben erkannt.</p>'; }
+  function dateFromBlock(block){ const m=block.match(/Operationsdatum:\s*(\d{2}\.\d{2}\.\d{4})/i); if(!m)return null; const a=m[1].split('.').map(Number); return new Date(Date.UTC(a[2],a[1]-1,a[0])); }
+  function fmtDate(d){return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear();}
+  function daysBetween(a,b){return Math.round((b-a)/86400000);}
+  function durationLabel(days){let y=Math.floor(days/365.2425);let rest=days-Math.round(y*365.2425);let m=Math.floor(rest/30.4369);if(m>=12){y++;m=0;}return (y?y+' J. ':'')+(m?m+' Mon.':(!y?'unter 1 Monat':''));}
+  function render(){
+    let raw='';try{raw=localStorage.getItem(KEY)||'';}catch(e){}
+    if(!raw){put('historicalAnalysisStatus','Noch keine Operationsübersicht gespeichert.');['historicalOpCount','historicalOpSpan','historicalOpAverage'].forEach(id=>put(id,'–'));['historicalOpIntervals','historicalOpReasons','historicalOpSegments','historicalResectionTotals'].forEach(id=>put(id,'Noch keine Daten.'));return;}
+    const blocks=raw.split(/(?=^OPERATION\s+\d+\s*$)/mi).filter(x=>/^OPERATION\s+\d+/mi.test(x));
+    const ops=blocks.map((b,i)=>({block:b,number:i+1,date:dateFromBlock(b)})).filter(x=>x.date).sort((a,b)=>a.date-b.date);
+    if(!ops.length){put('historicalAnalysisStatus','Keine auswertbaren Operationsdaten erkannt.');return;}
+    put('historicalAnalysisStatus',ops.length+' Datensätze ausgewertet.');put('historicalOpCount',String(ops.length));
+    const gaps=[];for(let i=1;i<ops.length;i++)gaps.push({a:ops[i-1],b:ops[i],days:daysBetween(ops[i-1].date,ops[i].date)});
+    put('historicalOpSpan',fmtDate(ops[0].date)+' – '+fmtDate(ops[ops.length-1].date));
+    put('historicalOpAverage',gaps.length?durationLabel(Math.round(gaps.reduce((n,x)=>n+x.days,0)/gaps.length)):'–');
+    putList('historicalOpIntervals',gaps.map(g=>fmtDate(g.a.date)+' bis '+fmtDate(g.b.date)+': ca. '+durationLabel(g.days)));
+    const reasons=[['Stenose / Engstelle',/stenose|verengung/i],['Fistel',/fistel/i],['Entzündung / entzündliche Veränderung',/entzünd/i],['Subileusbeschwerden',/subileus/i]];
+    putList('historicalOpReasons',reasons.map(([label,re])=>({label,count:ops.filter(o=>re.test(o.block)).length})).filter(x=>x.count).map(x=>x.label+': in '+x.count+' von '+ops.length+' Operationsdatensätzen'));
+    const segments=[['Terminales Ileum / neoterminales Ileum',/terminales ileum|neoterminales ileum/i],['Ileozökalbereich',/ileozökal|ileocecal/i],['Ileocolische Anastomose',/ileocolische anastomose|anastomosenbereich/i],['Sigma',/\bsigma\b/i],['Rektum',/rektum/i],['Colon ascendens',/colon ascendens|aszendostomie/i]];
+    putList('historicalOpSegments',segments.map(([label,re])=>({label,count:ops.filter(o=>re.test(o.block)).length})).filter(x=>x.count).map(x=>x.label+': '+x.count+' Datensatz/-sätze'));
+    let smallMin=0,smallMax=0,large=0,smallKnown=false,largeKnown=false;
+    ops.forEach(o=>{const sm=o.block.match(/Entfernter Dünndarm:\s*(?:ca\.?\s*)?(\d+)\s*[–-]\s*(\d+)\s*cm/i);if(sm){smallMin+=Number(sm[1]);smallMax+=Number(sm[2]);smallKnown=true;}const lm=o.block.match(/Entfernter Dickdarm:\s*(?:ca\.?\s*)?(\d+)\s*cm/i);if(lm){large+=Number(lm[1]);largeKnown=true;}});
+    const small=smallKnown?'ca. '+smallMin+'–'+smallMax+' cm (nur getrennt dokumentierte OP-Angabe)':'Keine getrennte Länge dokumentiert';
+    const largeText=largeKnown?'ca. '+large+' cm (nur getrennt dokumentierte OP-Angabe)':'Keine getrennte Länge dokumentiert';
+    const el=$('historicalResectionTotals');if(el){el.innerHTML='<ul style="margin:4px 0 0;padding-left:20px"><li>Dünndarm: '+small+'</li><li>Dickdarm: '+largeText+'</li><li>1998: Längen nicht verlässlich dokumentiert</li><li>2006: 32 cm gemischtes Anastomosenpräparat – nicht als Dünn- oder Dickdarm addiert</li><li>2014: ca. 15–20 cm Dünndarm und ca. 7 cm Dickdarm laut Operationsbericht</li><li>2024: Resektionslänge nicht eindeutig dokumentiert; 7–8 cm Stenose nicht angerechnet</li></ul>';}
+  }
+  window.renderHistoricalDiseaseAnalysis=render;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render();
+  window.addEventListener('storage',e=>{if(e.key===KEY)render();});
+})();
+</script>
 </body>
 </html>
+
+<script>
+try { applyAppointmentChoices(); } catch (error) { console.warn("Eigene Termin-Auswahl konnte nicht geladen werden.", error); }
+document.addEventListener("DOMContentLoaded", function () {
+    try { applyAppointmentChoices(); } catch (error) { console.warn("Eigene Termin-Auswahl konnte nicht geladen werden.", error); }
+});
+</script>
