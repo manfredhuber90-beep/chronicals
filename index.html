@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<!-- Crohnicals Master-Kennnummer: CRN-MASTER-20270102-014 | Historische Krankheitsauswertung ergänzt und kompakt dargestellt; Resektionsbilanz mit Kalenderjahr 2014 -->
+<!-- Crohnicals Master-Kennnummer: CRN-MASTER-20270102-016 | Historische Krankheitsauswertung ergänzt und kompakt dargestellt; Resektionsbilanz mit Kalenderjahr 2014 -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
@@ -1913,17 +1913,17 @@ main textarea { min-height:88px; }
         <summary><strong>3. Historische Krankheitsauswertung</strong></summary>
         <div style="margin-top:12px;">
           <p class="small">Automatisch aus deiner lokal gespeicherten Operationsübersicht berechnet.</p>
-          <div id="historicalAnalysisStatus" class="small" role="status" style="margin:6px 0 10px;"></div>
+          <div id="historicalAnalysisStatus" class="small" role="status" style="display:none;margin:6px 0 10px;"></div>
           <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;">
             <div class="card"><div class="small">Darmoperationen</div><div id="historicalOpCount" style="font-size:1.5rem;font-weight:700;">–</div></div>
             <div class="card"><div class="small">Zeitraum</div><div id="historicalOpSpan" style="font-size:1.05rem;font-weight:700;">–</div></div>
             <div class="card"><div class="small">Mittlerer Abstand</div><div id="historicalOpAverage" style="font-size:1.05rem;font-weight:700;">–</div></div>
           </div>
           <div style="margin-top:12px;"><strong class="small">Abstände zwischen den Eingriffen</strong><div id="historicalOpIntervals" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
-          <div style="margin-top:10px;"><strong class="small">Dokumentierte Operationsgründe</strong><div id="historicalOpReasons" class="small" style="margin-top:4px;">Noch keine Daten.</div><div class="small" style="margin-top:3px;">Die Angabe „2 von 4“ bedeutet: Der Grund ist in 2 von insgesamt 4 dokumentierten Operationsdatensätzen erwähnt.</div></div>
+          <div style="margin-top:10px;"><strong class="small">Dokumentierte Operationsgründe</strong><div id="historicalOpReasons" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
           <div style="margin-top:10px;"><strong class="small">Betroffene Darmabschnitte</strong><div id="historicalOpSegments" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
           <div style="margin-top:10px;"><strong class="small">Resektionsbilanz</strong><div id="historicalResectionTotals" class="small" style="margin-top:4px;">Noch keine Daten.</div></div>
-          <p class="small" style="margin-top:10px;"><strong>Hinweis:</strong> Nur separat belegte Resektionslängen werden addiert. Das gemischte 32-cm-Präparat von 2006 und die 7–8-cm-Stenose von 2024 zählen nicht als entfernte Darmstrecke.</p>
+          
         </div>
       </details>
     </div>
@@ -10174,11 +10174,11 @@ document.addEventListener('change',e=>{if(e.target?.id==='customStatsPeriod')doc
   function durationLabel(days){let y=Math.floor(days/365.2425);let rest=days-Math.round(y*365.2425);let m=Math.floor(rest/30.4369);if(m>=12){y++;m=0;}return (y?y+' J. ':'')+(m?m+' Mon.':(!y?'unter 1 Monat':''));}
   function render(){
     let raw='';try{raw=localStorage.getItem(KEY)||'';}catch(e){}
-    if(!raw){put('historicalAnalysisStatus','Noch keine Operationsübersicht gespeichert.');['historicalOpCount','historicalOpSpan','historicalOpAverage'].forEach(id=>put(id,'–'));['historicalOpIntervals','historicalOpReasons','historicalOpSegments','historicalResectionTotals'].forEach(id=>put(id,'Noch keine Daten.'));return;}
+    if(!raw){put('historicalAnalysisStatus','');['historicalOpCount','historicalOpSpan','historicalOpAverage'].forEach(id=>put(id,'–'));['historicalOpIntervals','historicalOpReasons','historicalOpSegments','historicalResectionTotals'].forEach(id=>put(id,''));return;}
     const blocks=raw.split(/(?=^OPERATION\s+\d+\s*$)/mi).filter(x=>/^OPERATION\s+\d+/mi.test(x));
     const ops=blocks.map((b,i)=>({block:b,number:i+1,date:dateFromBlock(b)})).filter(x=>x.date).sort((a,b)=>a.date-b.date);
-    if(!ops.length){put('historicalAnalysisStatus','Keine auswertbaren Operationsdaten erkannt.');return;}
-    put('historicalAnalysisStatus',ops.length+' Datensätze ausgewertet.');put('historicalOpCount',String(ops.length));
+    if(!ops.length){put('historicalAnalysisStatus','');return;}
+    put('historicalAnalysisStatus','');put('historicalOpCount',String(ops.length));
     const gaps=[];for(let i=1;i<ops.length;i++)gaps.push({a:ops[i-1],b:ops[i],days:daysBetween(ops[i-1].date,ops[i].date)});
     put('historicalOpSpan',fmtDate(ops[0].date)+' – '+fmtDate(ops[ops.length-1].date));
     put('historicalOpAverage',gaps.length?durationLabel(Math.round(gaps.reduce((n,x)=>n+x.days,0)/gaps.length)):'–');
